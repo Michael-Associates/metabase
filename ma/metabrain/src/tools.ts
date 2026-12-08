@@ -1,8 +1,8 @@
-// Michael and Associates fork: how Claude Brain's tool calls read in the chat panel's steps.
-const METABASE_TOOL_PREFIX = /^mcp__metabase__/;
+// Michael and Associates fork: how MetaBrain's tool calls read in the chat panel's steps.
+import { HAND_OFF_TOOL_NAME } from "./handoff.ts";
 
 const TITLES: Record<string, string> = {
-  search: "Searching Metabase",
+  search: "Searching MetaDefense",
   browse_collection: "Looking in a collection",
   browse_data: "Looking at the data",
   get_content: "Reading",
@@ -23,14 +23,9 @@ const TITLES: Record<string, string> = {
   bookmark_content: "Bookmarking",
   alert_write: "Setting up an alert",
   subscription_write: "Setting up a subscription",
+  [HAND_OFF_TOOL_NAME]: "Handing off to Claude.ai",
 };
 
-// The name without the server prefix, as Metabase's own tools are named: `execute_query`.
-export function toolName(name: string): string {
-  return name.replace(METABASE_TOOL_PREFIX, "");
-}
-
 export function toolTitle(name: string): string {
-  const short = toolName(name);
-  return TITLES[short] ?? `Using ${short.replaceAll("_", " ")}`;
+  return TITLES[name] ?? `Using ${name.replaceAll("_", " ")}`;
 }

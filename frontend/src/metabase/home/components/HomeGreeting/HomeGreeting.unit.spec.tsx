@@ -15,6 +15,7 @@ const setup = ({ currentUser, showLogo }: SetupOpts) => {
     currentUser,
     settings: createMockSettingsState({
       "show-metabot": showLogo,
+      "application-name": "MetaDefense",
     }),
   });
 
@@ -28,12 +29,8 @@ describe("HomeGreeting", () => {
       showLogo: true,
     });
 
-    expect(
-      screen.getByText("Welcome to the Michael and Associates Data Platform"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("img", { name: "Michael and Associates Data Platform" }),
-    ).toHaveAttribute(
+    expect(screen.getByText("Welcome to MetaDefense")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "MetaDefense" })).toHaveAttribute(
       "src",
       expect.stringContaining("app/assets/img/ma-home-icon.png"),
     );
@@ -46,7 +43,7 @@ describe("HomeGreeting", () => {
     });
 
     expect(
-      screen.queryByText("Welcome to the Michael and Associates Data Platform"),
+      screen.queryByText("Welcome to MetaDefense"),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });

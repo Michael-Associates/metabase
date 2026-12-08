@@ -74,7 +74,7 @@ export type DocumentEditorHost = EditorHost & {
  */
 export const documentEditorHost: DocumentEditorHost = {
   // Michael and Associates fork: no "Ask Metabot" in documents. Writing in documents runs on Metabot's own agent, and
-  // Claude Brain answers this fork's chat instead.
+  // MetaBrain answers this fork's chat instead.
   capabilities: { ...DEFAULT_EDITOR_CAPABILITIES, canUseMetabot: false },
   selectors: {
     getCurrentDocument,

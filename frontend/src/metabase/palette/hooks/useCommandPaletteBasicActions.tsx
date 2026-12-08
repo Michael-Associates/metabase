@@ -149,8 +149,8 @@ export const useCommandPaletteBasicActions = ({
       });
     }
 
-    // Michael and Associates fork: no "New research". Explorations run on Metabot's own agent, and Claude Brain
-    // answers this fork's chat instead.
+    // Michael and Associates fork: no "New research". Explorations run on Metabot's own agent, and MetaBrain answers
+    // this fork's chat instead.
 
     actions.push({
       id: "create-new-dashboard",

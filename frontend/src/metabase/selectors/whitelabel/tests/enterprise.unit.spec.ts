@@ -62,6 +62,7 @@ describe("getIsWhiteLabeling (EE without token)", () => {
   });
 });
 
+// Michael and Associates fork: the app's name is the application-name setting without the whitelabel feature.
 describe("getApplicationName (EE without token)", () => {
   it("should return Metabase when application-name is unchanged", () => {
     const { getState } = setup();
@@ -69,10 +70,10 @@ describe("getApplicationName (EE without token)", () => {
     expect(getApplicationName(getState())).toBe("Metabase");
   });
 
-  it("should return Metabase when application-name is changed", () => {
-    const { getState } = setup({ applicationName: "something else" });
+  it("should return the application-name setting when it is changed", () => {
+    const { getState } = setup({ applicationName: "MetaDefense" });
 
-    expect(getApplicationName(getState())).toBe("Metabase");
+    expect(getApplicationName(getState())).toBe("MetaDefense");
   });
 });
 

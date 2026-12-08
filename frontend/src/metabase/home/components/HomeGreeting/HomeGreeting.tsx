@@ -1,5 +1,7 @@
 import { t } from "ttag";
 
+import { useSelector } from "metabase/redux";
+import { getApplicationName } from "metabase/selectors/whitelabel";
 import { useSetting } from "metabase/settings";
 import { Flex, Text } from "metabase/ui";
 import { getSubpathSafeUrl } from "metabase/urls";
@@ -11,6 +13,7 @@ const ICON_PATH = "app/assets/img/ma-home-icon.png";
 
 export const HomeGreeting = (): JSX.Element | null => {
   const showGreeting = useSetting("show-metabot");
+  const applicationName = useSelector(getApplicationName);
 
   if (!showGreeting) {
     return null;
@@ -28,9 +31,9 @@ export const HomeGreeting = (): JSX.Element | null => {
         fz={{ base: "1.125rem", xl: "1.25rem" }}
         ml="0.5rem"
       >
-        {/* Michael & Associates fork: one welcome, in place of Metabase's
-            random greetings. */}
-        {t`Welcome to the Michael and Associates Data Platform`}
+        {/* Michael & Associates fork: one welcome to the app (MetaDefense),
+            in place of Metabase's random greetings. */}
+        {t`Welcome to ${applicationName}`}
       </Text>
     </Flex>
   );
@@ -38,10 +41,14 @@ export const HomeGreeting = (): JSX.Element | null => {
 
 // Michael and Associates fork: keeps Metabase's name, as the setup guide home page uses it too, but draws the firm's
 // icon wherever Metabot's faces were.
-export const MetabotGreeting = () => (
-  <img
-    className={S.greetingIcon}
-    src={getSubpathSafeUrl(ICON_PATH)}
-    alt={t`Michael and Associates Data Platform`}
-  />
-);
+export const MetabotGreeting = () => {
+  const applicationName = useSelector(getApplicationName);
+
+  return (
+    <img
+      className={S.greetingIcon}
+      src={getSubpathSafeUrl(ICON_PATH)}
+      alt={applicationName}
+    />
+  );
+};

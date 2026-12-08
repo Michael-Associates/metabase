@@ -1,10 +1,11 @@
 import cx from "classnames";
 import type { MouseEvent } from "react";
-import { t } from "ttag";
 
 import { Link } from "metabase/common/components/Link";
 import { LogoIcon } from "metabase/common/components/LogoIcon";
 import { useIsAtHomepageDashboard } from "metabase/common/hooks/use-is-at-homepage-dashboard";
+import { useSelector } from "metabase/redux";
+import { getApplicationName } from "metabase/selectors/whitelabel";
 import { Text } from "metabase/ui";
 
 import S from "./AppBar.module.css";
@@ -25,6 +26,7 @@ export function AppBarLogo({
   onLogoClick,
 }: AppBarLogoProps): JSX.Element | null {
   const isAtHomepageDashboard = useIsAtHomepageDashboard();
+  const applicationName = useSelector(getApplicationName);
 
   if (!isLogoVisible) {
     return null;
@@ -51,9 +53,9 @@ export function AppBarLogo({
       data-testid="main-logo-link"
     >
       <LogoIcon height={32} />
-      {/* Michael & Associates fork: the app's title next to the logo. It
-          shortens with an ellipsis rather than push the logo over the
-          sidebar toggle, and narrow windows show the logo alone. */}
+      {/* Michael & Associates fork: the app's name (MetaDefense) next to the
+          logo. It shortens with an ellipsis rather than push the logo over
+          the sidebar toggle, and narrow windows show the logo alone. */}
       {!isSmallAppBar && (
         <Text
           component="span"
@@ -66,7 +68,7 @@ export function AppBarLogo({
           visibleFrom="md"
           data-testid="ma-app-title"
         >
-          {t`M&A Data Platform`}
+          {applicationName}
         </Text>
       )}
     </Link>

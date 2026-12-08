@@ -21,8 +21,9 @@ interface SetupOpts {
 const setup = ({ currentUser, landingPageIllustration }: SetupOpts = {}) => {
   const state = createMockState({
     currentUser,
-    ...(landingPageIllustration && {
-      settings: mockSettings({
+    settings: mockSettings({
+      "application-name": "MetaDefense",
+      ...(landingPageIllustration && {
         "landing-page-illustration": landingPageIllustration,
         "landing-page-illustration-custom": ILLUSTRATION_URL,
         "token-features": createMockTokenFeatures({ whitelabel: true }),
@@ -42,7 +43,7 @@ describe("HomeLayout", () => {
   it("should render correctly", () => {
     setup({ currentUser: createMockUser({ first_name: "Test" }) });
     expect(screen.getByTestId("greeting-message")).toHaveTextContent(
-      "Welcome to the Michael and Associates Data Platform",
+      "Welcome to MetaDefense",
     );
   });
 

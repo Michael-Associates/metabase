@@ -1,8 +1,8 @@
-(ns metabase.metabot.claude-brain
-  "Michael and Associates fork: Claude Brain, the firm's own agent behind Metabot's chat panel.
+(ns metabase.metabot.metabrain
+  "Michael and Associates fork: MetaBrain, the firm's own agent behind Metabot's chat panel.
 
-  Claude Brain is a separate service (`ma/claude-brain/`) that runs Claude's own agent loop (the Claude Agent SDK) in
-  place of Metabot's. The panel and its stream stay Metabase's: [[run-turn]] stands in for
+  MetaBrain is a separate service (`ma/metabrain/`) that runs its own agent loop through the firm's LLM Router in place
+  of Metabot's. The panel and its stream stay Metabase's: [[run-turn]] stands in for
   [[metabase.metabot.agent.core/run-agent-loop]], posts the turn to the service, and reduces the parts it streams back
   (one JSON part per line, in the shapes [[metabase.metabot.self.core/parts->aisdk-sse-xf]] takes), so saving the turn,
   history and titles work as before.
@@ -40,9 +40,9 @@
   #{:internal :nlq})
 
 (defn serves?
-  "Whether Claude Brain answers a turn of the profile `profile-id`."
+  "Whether MetaBrain answers a turn of the profile `profile-id`."
   [profile-id]
-  (and (metabot.settings/claude-brain-configured?)
+  (and (metabot.settings/metabrain-configured?)
        (contains? served-profiles (keyword profile-id))))
 
 ;;; ------------------------------------------------ Access ------------------------------------------------------
@@ -63,11 +63,11 @@
                       {:status-code 403 :type :metabot/permission-denied})))))
 
 (defn- check-mcp-access!
-  "Throw a 403 unless Metabase's MCP server is on for the current user, since Claude Brain works through it."
+  "Throw a 403 unless Metabase's MCP server is on for the current user, since MetaBrain works through it."
   []
   (when-not (and (mcp/mcp-enabled?)
                  (mcp.perms/enabled? (mcp.perms/policy-for-current-user)))
-    (throw (ex-info (tru "Claude Brain works through Metabase''s MCP server, which is turned off for you.")
+    (throw (ex-info (tru "MetaBrain works through Metabase''s MCP server, which is turned off for you.")
                     {:status-code 403 :type :metabot/permission-denied}))))
 
 (def ^:private mcp-client-id
@@ -91,7 +91,7 @@
   (try
     (oidc.protocol/revoke-token (:token-store (oauth-server/get-provider)) token)
     (catch Exception e
-      (log/warn e "Could not revoke a Claude Brain turn's MCP token"))))
+      (log/warn e "Could not revoke a MetaBrain turn's MCP token"))))
 
 ;;; ------------------------------------------------ Service -----------------------------------------------------
 
@@ -102,13 +102,13 @@
              (.build))))
 
 (defn- post
-  "POST `body` as JSON to the Claude Brain service's `path`, returning the response with its body as a stream.
+  "POST `body` as JSON to the MetaBrain service's `path`, returning the response with its body as a stream.
   `timeout` bounds the wait for the response to start."
   ^HttpResponse [path body ^Duration timeout]
-  (let [url     (str (str/replace (metabot.settings/ma-claude-brain-url) #"/+$" "") path)
+  (let [url     (str (str/replace (metabot.settings/ma-metabrain-url) #"/+$" "") path)
         request (-> (HttpRequest/newBuilder (URI/create url))
                     (.header "Content-Type" "application/json")
-                    (.header "Authorization" (str "Bearer " (metabot.settings/ma-claude-brain-secret)))
+                    (.header "Authorization" (str "Bearer " (metabot.settings/ma-metabrain-secret)))
                     (.timeout timeout)
                     (.POST (HttpRequest$BodyPublishers/ofString (json/encode body) StandardCharsets/UTF_8))
                     (.build))]
@@ -116,17 +116,15 @@
 
 (def ^:private part-types
   "The parts the service streams; anything else is dropped."
-  #{:start :text :reasoning :tool-input-start :tool-input :tool-output :usage :finish :error})
+  #{:start :text :tool-input-start :tool-input :tool-output :usage :error})
 
 (defn- line->part
   [line]
   (let [part (json/decode+kw line)
         type (keyword (:type part))]
-    (cond
-      (not (part-types type)) (log/warn "Dropping an unknown Claude Brain part" {:type (:type part)})
-      ;; The loop's finish reason is a keyword, `:max-iterations` when the turn hit its step limit.
-      (= :finish type)        (assoc part :type type :finish-reason (keyword (:finish-reason part)))
-      :else                   (assoc part :type type))))
+    (if (part-types type)
+      (assoc part :type type)
+      (log/warn "Dropping an unknown MetaBrain part" {:type (:type part)}))))
 
 (defn- read-parts
   "Reduce the parts the service streams on `body` with `rf`, from `init`, until the stream ends or `rf` stops."
@@ -165,8 +163,8 @@
     (sequential? content) (str/join "\n" (keep #(when (= "text" (some-> (:type %) name)) (:text %)) content))))
 
 (defn- transcript
-  "The conversation so far as `{:role :text}` entries, for a conversation whose agent session the service no longer
-  has. Tool calls and results stay out: the text is what was said."
+  "The conversation so far as `{:role :text}` entries. The service uses it when the conversation it stored doesn't
+  match (one it never saw, or a reply asked again). Tool calls and results stay out: the text is what was said."
   [history]
   (into []
         (keep (fn [{:keys [role] :as message}]
@@ -183,7 +181,7 @@
       email))
 
 (defn run-turn
-  "Run a chat turn on Claude Brain, returning a reducible of parts like
+  "Run a chat turn on MetaBrain, returning a reducible of parts like
   [[metabase.metabot.agent.core/run-agent-loop]]. `message` is the person's message, `history` the conversation
   before it, `context` the enriched chat context. `canceled-chan` receives a value when the person stops the reply."
   [{:keys [conversation-id profile-id message history context canceled-chan]}]
@@ -192,7 +190,7 @@
   (let [user-id api/*current-user-id*
         user    (some-> api/*current-user* deref)
         mcp-url (or (oauth-server/mcp-resource-url)
-                    (throw (ex-info (tru "Claude Brain needs the Site URL setting.") {:status-code 500})))]
+                    (throw (ex-info (tru "MetaBrain needs the Site URL setting.") {:status-code 500})))]
     (reify clojure.lang.IReduceInit
       (reduce [_ rf init]
         (let [token (issue-mcp-token! user-id)]
@@ -210,19 +208,19 @@
               (if (= 200 status)
                 (read-parts body rf init canceled-chan)
                 (do (.close body)
-                    (log/error "Claude Brain refused a turn" {:status status :conversation-id conversation-id})
-                    (unreduced (rf init {:type :error :error {:message (tru "Claude Brain answered with an error ({0})." status)}})))))
+                    (log/error "MetaBrain refused a turn" {:status status :conversation-id conversation-id})
+                    (unreduced (rf init {:type :error :error {:message (tru "MetaBrain answered with an error ({0})." status)}})))))
             (catch IOException e
-              (log/error e "Could not reach Claude Brain" {:conversation-id conversation-id})
-              (unreduced (rf init {:type :error :error {:message (tru "Claude Brain could not be reached.")}})))
+              (log/error e "Could not reach MetaBrain" {:conversation-id conversation-id})
+              (unreduced (rf init {:type :error :error {:message (tru "MetaBrain could not be reached.")}})))
             (finally
               (revoke-mcp-token! token))))))))
 
 (defn title
-  "A title for a new conversation, from its first `message`, written by Claude Brain; nil when there is none."
+  "A title for a new conversation, from its first `message`, written by MetaBrain; nil when there is none."
   [message]
   (let [response (post "/title" {:message message} (Duration/ofSeconds 20))]
     (with-open [^InputStream body (.body response)]
       (if (= 200 (.statusCode response))
         (:title (json/decode+kw (slurp body :encoding "UTF-8")))
-        (log/warn "Claude Brain could not title a conversation" {:status (.statusCode response)})))))
+        (log/warn "MetaBrain could not title a conversation" {:status (.statusCode response)})))))
