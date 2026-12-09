@@ -9,7 +9,7 @@ import { MetabotManagedProviderLimitHoverCard } from "metabase/metabot/component
 import { MetabotPromptInput } from "metabase/metabot/components/MetabotPromptInput";
 import { MetabotSendButton } from "metabase/metabot/components/MetabotSendButton";
 import { useUserMetabotPermissions } from "metabase/metabot/hooks";
-import type { MetabotAgentTurnDisplayError } from "metabase/metabot/state";
+import type { MetabotSQLPromptNote } from "metabase/metabot/hooks/use-metabot-sql-suggestion";
 import type { SuggestionModel } from "metabase/rich_text_editing/tiptap/extensions/shared/types";
 import { useSetting } from "metabase/settings";
 import { Box, Button, Flex, Tooltip } from "metabase/ui";
@@ -23,7 +23,7 @@ interface MetabotInlineSQLPromptProps {
   databaseId: DatabaseId | null;
   onClose: () => void;
   isLoading: boolean;
-  error: MetabotAgentTurnDisplayError | undefined;
+  error: MetabotSQLPromptNote | undefined;
   generate: (options: { prompt: string; sourceSql?: string }) => Promise<void>;
   cancelRequest: () => void;
   suggestionModels: SuggestionModel[];
@@ -149,7 +149,12 @@ export const MetabotInlineSQLPrompt = ({
           flex={1}
           miw={0}
           fz="sm"
-          c={error?.type === "aborted" ? "text-secondary" : "feedback-negative"}
+          c={
+            // Michael and Associates fork: the assistant's own answer ("reply") reads as a note, not an error.
+            error?.type === "aborted" || error?.type === "reply"
+              ? "text-secondary"
+              : "feedback-negative"
+          }
         >
           {isLocked ? <MetabotManagedProviderLimitHoverCard /> : error?.message}
         </Box>

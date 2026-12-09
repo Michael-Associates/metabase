@@ -1,4 +1,5 @@
 // Michael and Associates fork: how MetaBrain's tool calls read in the chat panel's steps.
+import { WRITE_SQL_TOOL_NAME } from "./editor.ts";
 import { HAND_OFF_TOOL_NAME } from "./handoff.ts";
 
 const TITLES: Record<string, string> = {
@@ -24,6 +25,7 @@ const TITLES: Record<string, string> = {
   alert_write: "Setting up an alert",
   subscription_write: "Setting up a subscription",
   [HAND_OFF_TOOL_NAME]: "Handing off to Claude.ai",
+  [WRITE_SQL_TOOL_NAME]: "Writing SQL in the editor",
 };
 
 export function toolTitle(name: string): string {

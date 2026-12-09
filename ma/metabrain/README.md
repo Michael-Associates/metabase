@@ -28,8 +28,13 @@ Both POSTs need `Authorization: Bearer <METABRAIN_SECRET>`.
   the reply ends with the hand-off. The service writes the hand-off: a link
   that opens Claude.ai with the question typed in (MetaDefense paths in it
   become full links), and the question itself.
-- A call that would make a custom graph (display `ma_graph`) never reaches
-  Metabase.
+- A call that would make or edit a custom graph (display `ma_graph`, or its
+  code `ma_graph.html`) never reaches Metabase.
+- The SQL editor (`src/editor.ts`): when the person has one open, MetaBrain
+  gets `write_sql_to_editor`, which sends Metabase a `code_edit` part; the
+  editor shows the SQL as a proposed change. In the editor's prompt box (the
+  `sql` profile) writing the SQL ends the turn, there is no hand-off (the box
+  shows one line, without links), and an answer without SQL shows in the box.
 - `src/conversations.ts`: each conversation is stored on the volume, so a
   follow-up builds on the queries already run. Earlier turns are stored
   compact (no reasoning items, tool results cut to their start), the newest
