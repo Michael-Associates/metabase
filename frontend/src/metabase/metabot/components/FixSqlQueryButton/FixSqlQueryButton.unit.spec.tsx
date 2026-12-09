@@ -6,6 +6,7 @@ import {
   useMetabotAgent,
   useUserMetabotPermissions,
 } from "metabase/metabot/hooks";
+import { lastTurnReply } from "metabase/metabot/hooks/use-metabot-sql-suggestion";
 import { setIsNativeEditorOpen } from "metabase/redux/query-builder";
 
 import { trackQueryFixClicked } from "../../analytics";
@@ -28,6 +29,12 @@ jest.mock("metabase/metabot/hooks", () => ({
 jest.mock("metabase/redux/query-builder", () => ({
   ...jest.requireActual("metabase/redux/query-builder"),
   setIsNativeEditorOpen: jest.fn(),
+}));
+
+// Michael and Associates fork: the turn's answer, read from the conversation in the store.
+jest.mock("metabase/metabot/hooks/use-metabot-sql-suggestion", () => ({
+  ...jest.requireActual("metabase/metabot/hooks/use-metabot-sql-suggestion"),
+  lastTurnReply: jest.fn(),
 }));
 
 function setup(options?: {
@@ -181,6 +188,59 @@ describe("FixSqlQueryButton", () => {
     );
 
     expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+  });
+
+  // Michael and Associates fork: a fix that changed no SQL shows the assistant's answer.
+  it("shows the assistant's answer when the fix changed no SQL", async () => {
+    jest.mocked(lastTurnReply).mockReturnValue({
+      type: "reply",
+      message: "There is no editor here to change; the table is ORDERS.",
+    });
+    mockSubmitInput.mockResolvedValue({
+      meta: { requestStatus: "fulfilled", requestId: "1" },
+      payload: { success: true, data: { processedResponse: { data: [] } } },
+    });
+
+    setup();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /Have Metabot fix it/ }),
+    );
+
+    expect(
+      await screen.findByText(
+        "There is no editor here to change; the table is ORDERS.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("shows nothing more when the fix changed the SQL", async () => {
+    mockSubmitInput.mockResolvedValue({
+      meta: { requestStatus: "fulfilled", requestId: "1" },
+      payload: {
+        success: true,
+        data: {
+          processedResponse: {
+            data: [
+              {
+                type: "data-code_edit",
+                data: { buffer_id: "qb", mode: "rewrite", value: "SELECT 1" },
+              },
+            ],
+          },
+        },
+      },
+    });
+
+    setup();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /Have Metabot fix it/ }),
+    );
+
+    expect(mockSubmitInput).toHaveBeenCalled();
+    expect(lastTurnReply).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("toast-undo")).not.toBeInTheDocument();
   });
 
   it("falls back to the default Metabot error message when none is returned", async () => {

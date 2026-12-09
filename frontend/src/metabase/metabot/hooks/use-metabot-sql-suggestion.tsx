@@ -8,11 +8,14 @@ import {
 import {
   type MetabotAgentTurnDisplayError,
   addDeveloperMessage,
+  getMessages,
+  getMetabotState,
   getMetabotSuggestedCodeEdit,
   removeSuggestedCodeEdit,
   startNewConversation,
 } from "metabase/metabot/state";
-import { useDispatch, useSelector } from "metabase/redux";
+import { useDispatch, useSelector, useStore } from "metabase/redux";
+import type { State } from "metabase/redux/store";
 import type { SuggestionModel } from "metabase/rich_text_editing/tiptap/extensions/shared/types";
 import type { DatabaseId } from "metabase-types/api";
 
@@ -28,13 +31,51 @@ type SubmitInputResult = Awaited<
   ReturnType<ReturnType<typeof useMetabotAgent>["submitInput"]>
 >;
 
-const responseHasCodeEdit = (action: SubmitInputResult) => {
+// Michael and Associates fork: exported for the SQL editor's "fix it" button (FixSqlQueryButton).
+export const responseHasCodeEdit = (action: SubmitInputResult) => {
   return (
     isFulfilled(action) &&
     action.payload.data?.processedResponse.data.some(
       (dp) => dp.type === "data-code_edit",
     )
   );
+};
+
+// Michael and Associates fork: what the prompt box shows under the input. Besides an error, it can be the
+// assistant's own answer when it wrote no SQL (it asks something back, or says why it can't), shown as a note.
+export type MetabotSQLPromptNote =
+  | MetabotAgentTurnDisplayError
+  | { type: "reply"; message: string };
+
+// Michael and Associates fork: what the assistant answered in a turn that ran (a slash command runs none) and wrote
+// no SQL: its text after the person's last message. Used by the prompt box and the "fix it" button.
+export const lastTurnReply = (
+  state: State,
+  conversationId: string | undefined,
+  action: SubmitInputResult,
+): MetabotSQLPromptNote | undefined => {
+  if (
+    !conversationId ||
+    !isFulfilled(action) ||
+    !action.payload?.success ||
+    !action.payload.data ||
+    !getMetabotState(state).conversations[conversationId]
+  ) {
+    return undefined;
+  }
+  const messages = getMessages(state, conversationId);
+  const lastUserMessage = messages.findLastIndex(
+    (message) => message.role === "user",
+  );
+  const text = messages
+    .slice(lastUserMessage + 1)
+    .flatMap((message) => message.parts)
+    .flatMap((part) =>
+      part.role === "agent" && part.type === "text" ? [part.message] : [],
+    )
+    .join(" ")
+    .trim();
+  return text ? { type: "reply", message: text } : undefined;
 };
 
 export function useMetabotSQLSuggestion({
@@ -44,9 +85,10 @@ export function useMetabotSQLSuggestion({
   const { isDoingScience, submitInput, cancelRequest, conversationId } =
     useMetabotAgent("sql");
 
-  const [error, setError] = useState<MetabotAgentTurnDisplayError>();
+  const [error, setError] = useState<MetabotSQLPromptNote>();
 
   const dispatch = useDispatch();
+  const store = useStore();
   const source = useSelector((state) =>
     getMetabotSuggestedCodeEdit(state, bufferId),
   )?.value;
@@ -73,17 +115,19 @@ export function useMetabotSQLSuggestion({
         (isFulfilled(action) && !action.payload?.success) ||
         !responseHasCodeEdit(action)
       ) {
-        const error = nextError || {
-          type: "message",
-          message: METABOT_ERR_MSG.default,
-        };
+        const reply = lastTurnReply(store.getState(), conversationId, action);
+        const error = nextError ||
+          reply || {
+            type: "message",
+            message: METABOT_ERR_MSG.default,
+          };
 
         setError(error);
       } else {
         onGenerated?.();
       }
     },
-    [submitInput, onGenerated],
+    [submitInput, onGenerated, store, conversationId],
   );
 
   const reject = useCallback(() => {

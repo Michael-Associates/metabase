@@ -110,7 +110,19 @@ production; see "How a release reaches staging and production" below.
     with an MCP access token for the signed-in person that lasts the turn and
     is revoked when it ends, and streams the service's parts into Metabot's
     own stream, so saving turns, history and titles work as before.
-    `metabot/api.clj` uses it for the `internal` and `nlq` profiles.
+    `metabot/api.clj` uses it for the `internal`, `nlq` and `sql` profiles.
+    It passes on the service's `code_edit` parts too, so SQL MetaBrain writes
+    reaches the person's SQL editor.
+  - The SQL editor: "Write SQL for me" (its prompt box, Ctrl+Shift+I) and
+    "Have MetaBrain fix it" (on a failed query), both the `sql` profile, are
+    answered by MetaBrain, which writes the SQL into the editor as a proposed
+    change. Who may use them is Metabase's own SQL generation permission.
+    When MetaBrain answers without SQL (a question back, why it can't, or an
+    editor that takes no proposed changes, like the model editor's), the
+    prompt box shows that answer as a grey note and the "fix it" button as a
+    message, rather than a generic error or nothing
+    (`metabot/hooks/use-metabot-sql-suggestion.tsx` with its `reply` note,
+    `MetabotInlineSQLPrompt.tsx`, `FixSqlQueryButton.tsx`).
   - `metabot/settings.clj`: `ma-metabrain-url` and `ma-metabrain-secret`
     (environment only: `MB_MA_METABRAIN_URL`, `MB_MA_METABRAIN_SECRET`); with
     both set the panel counts as configured. The assistant's name defaults to
@@ -119,8 +131,7 @@ production; see "How a release reaches staging and production" below.
   - `metabot/components/MetabotIcon/`: MetaBrain's icon
     (`resources/frontend_client/app/assets/img/ma-metabrain-icon.png`).
   - Off while MetaBrain answers, since they run on Metabot's own agent:
-    the SQL editor's helpers (`metabot/api/permissions.clj` reports no SQL
-    generation), explorations (the Ask page's Research button in
+    explorations (the Ask page's Research button in
     `MetabotAsk/MetabotGreeting.tsx`, the command palette's New research and
     its shortcut) and writing in documents
     (`documents/components/Editor/DocumentEditorHost.tsx`).

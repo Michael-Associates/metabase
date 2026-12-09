@@ -15,6 +15,7 @@
    [metabase.api.common :as api]
    [metabase.mcp.core :as mcp]
    [metabase.mcp.permissions :as mcp.perms]
+   [metabase.metabot.agent.streaming :as streaming]
    [metabase.metabot.scope :as scope]
    [metabase.metabot.settings :as metabot.settings]
    [metabase.oauth-server.core :as oauth-server]
@@ -35,9 +36,9 @@
 (set! *warn-on-reflection* true)
 
 (def ^:private served-profiles
-  "The chat panel (`internal`) and the full-page Ask chat (`nlq`). Other profiles keep Metabot's own agent; their entry
-  points are hidden in this fork."
-  #{:internal :nlq})
+  "The chat panel (`internal`), the full-page Ask chat (`nlq`) and the SQL editor's prompt box and \"fix it\" button
+  (`sql`). Other profiles keep Metabot's own agent; their entry points are hidden in this fork."
+  #{:internal :nlq :sql})
 
 (defn serves?
   "Whether MetaBrain answers a turn of the profile `profile-id`."
@@ -49,7 +50,8 @@
 
 (def ^:private profile->permission
   "The Metabot permission a profile needs, as Metabot's own agent checks it."
-  {:nlq :permission/metabot-nlq})
+  {:nlq :permission/metabot-nlq
+   :sql :permission/metabot-sql-generation})
 
 (defn- check-access!
   "Throw a 403 unless the current user may use `profile-id`, the check Metabot's agent loop makes."
@@ -116,15 +118,21 @@
 
 (def ^:private part-types
   "The parts the service streams; anything else is dropped."
-  #{:start :text :tool-input-start :tool-input :tool-output :usage :error})
+  #{:start :text :tool-input-start :tool-input :tool-output :usage :error :data})
+
+(def ^:private data-types
+  "The data parts the service may stream: SQL for the person's SQL editor (a `code_edit`, the shape
+  [[metabase.metabot.agent.streaming/code-edit-part]] makes), which the editor shows as a proposed change."
+  #{streaming/code-edit-type})
 
 (defn- line->part
   [line]
   (let [part (json/decode+kw line)
         type (keyword (:type part))]
-    (if (part-types type)
+    (if (and (part-types type)
+             (or (not= :data type) (data-types (:data-type part))))
       (assoc part :type type)
-      (log/warn "Dropping an unknown MetaBrain part" {:type (:type part)}))))
+      (log/warn "Dropping an unknown MetaBrain part" {:type (:type part) :data-type (:data-type part)}))))
 
 (defn- read-parts
   "Reduce the parts the service streams on `body` with `rf`, from `init`, until the stream ends or `rf` stops."
@@ -197,6 +205,7 @@
           (try
             (let [response (post "/turn"
                                  {:conversationId conversation-id
+                                  :profile        (name profile-id)
                                   :message        (:content message)
                                   :context        context
                                   :history        (transcript history)

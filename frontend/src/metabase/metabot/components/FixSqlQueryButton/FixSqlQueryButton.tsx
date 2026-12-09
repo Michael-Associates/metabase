@@ -8,7 +8,11 @@ import {
   useMetabotAgent,
   useUserMetabotPermissions,
 } from "metabase/metabot/hooks";
-import { useDispatch } from "metabase/redux";
+import {
+  lastTurnReply,
+  responseHasCodeEdit,
+} from "metabase/metabot/hooks/use-metabot-sql-suggestion";
+import { useDispatch, useStore } from "metabase/redux";
 import { setIsNativeEditorOpen } from "metabase/redux/query-builder";
 import { useSetting } from "metabase/settings";
 import { Button } from "metabase/ui";
@@ -22,7 +26,9 @@ export function FixSqlQueryButton() {
     useUserMetabotPermissions();
   const metabotName = useSetting("metabot-name");
   const [sendToast] = useToast();
-  const { submitInput, isDoingScience } = useMetabotAgent("sql");
+  const store = useStore();
+  const { submitInput, isDoingScience, conversationId } =
+    useMetabotAgent("sql");
 
   if (!hasSqlGenerationAccess) {
     return null;
@@ -44,7 +50,19 @@ export function FixSqlQueryButton() {
       preventOpenSidebar: true,
     });
 
-    if (!isFulfilled(action) || action.payload.success) {
+    if (!isFulfilled(action)) {
+      return;
+    }
+
+    if (action.payload.success) {
+      // Michael and Associates fork: a fix that changed no SQL (the assistant asked something back, said why it
+      // can't, or the editor here takes no proposed changes) shows its answer instead of ending with nothing.
+      const reply = responseHasCodeEdit(action)
+        ? undefined
+        : lastTurnReply(store.getState(), conversationId, action);
+      if (reply) {
+        sendToast({ message: reply.message });
+      }
       return;
     }
 
