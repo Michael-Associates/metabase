@@ -1,0 +1,20 @@
+{
+  "name": "metabrain",
+  "private": true,
+  "description": "Michael and Associates fork: MetaBrain, the service behind MetaDefense's chat panel. It runs its own agent loop through the firm's LLM Router with the signed-in person's Metabase tools.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node src/server.ts",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "7.0.2"
+  }
+}

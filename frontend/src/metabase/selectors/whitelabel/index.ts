@@ -1,5 +1,6 @@
 import { PLUGIN_SELECTORS } from "metabase/plugins";
 import type { State } from "metabase/redux/store";
+import { getSetting } from "metabase/settings";
 
 export function getWhiteLabeledLoadingMessageFactory(state: State) {
   return PLUGIN_SELECTORS.getLoadingMessageFactory(state);
@@ -9,8 +10,10 @@ export function getIsWhiteLabeling(state: State) {
   return PLUGIN_SELECTORS.getIsWhiteLabeling(state);
 }
 
+// Michael and Associates fork: the app's name is the instance's application-name setting without the paid whitelabel
+// feature, as the brand color is. Its default is MetaDefense.
 export function getApplicationName(state: State) {
-  return PLUGIN_SELECTORS.getApplicationName(state);
+  return getSetting(state, "application-name");
 }
 
 export function getCanWhitelabel(state: State) {

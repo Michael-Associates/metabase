@@ -60,7 +60,7 @@ describe("scenarios > auth > signin", () => {
     cy.wait("@signIn").its("response.statusCode").should("eq", 200);
     cy.findByTestId("greeting-message").should(
       "contain.text",
-      "Welcome to the Michael and Associates Data Platform",
+      "Welcome to MetaDefense",
     );
   });
 

@@ -31,9 +31,9 @@
                            scope/all-yes-permissions
                            (scope/resolve-user-permissions api/*current-user-id*))
                    ;; Michael and Associates fork: the SQL editor's helpers (fix this SQL, write SQL for me, suggested
-                   ;; rewrites) run on Metabot's own agent, and Claude Brain answers this fork's chat instead, so with
-                   ;; Claude Brain they are off for everyone, admins too, until Claude Brain writes SQL in the editor.
-                   (metabot.settings/claude-brain-configured?)
+                   ;; rewrites) run on Metabot's own agent, and MetaBrain answers this fork's chat instead, so with
+                   ;; MetaBrain they are off for everyone, admins too, until MetaBrain writes SQL in the editor.
+                   (metabot.settings/metabrain-configured?)
                    (assoc :permission/metabot-sql-generation :no)))})
 
 (def ^{:arglists '([request respond raise])} routes

@@ -19,13 +19,13 @@
    [metabase.metabot.api.document]
    [metabase.metabot.api.metabot]
    [metabase.metabot.api.permissions]
-   [metabase.metabot.claude-brain :as claude-brain]
    [metabase.metabot.config :as metabot.config]
    [metabase.metabot.context :as metabot.context]
    [metabase.metabot.conversation-title :as conversation-title]
    [metabase.metabot.db :as metabot.db]
    [metabase.metabot.envelope :as metabot.envelope]
    [metabase.metabot.feedback :as metabot.feedback]
+   [metabase.metabot.metabrain :as metabrain]
    [metabase.metabot.persistence :as metabot.persistence]
    [metabase.metabot.self :as metabot.self]
    [metabase.metabot.self.core :as self.core]
@@ -234,15 +234,15 @@
         (try
           (transduce xf
                      (streaming-writer-rf os canceled-chan canceled?)
-                     ;; Michael and Associates fork: Claude Brain answers the chat panel and the Ask page in place of
+                     ;; Michael and Associates fork: MetaBrain answers the chat panel and the Ask page in place of
                      ;; Metabot's agent loop; everything around the loop (this stream, saving the turn) stays.
-                     (if (claude-brain/serves? profile-id)
-                       (claude-brain/run-turn {:conversation-id conversation-id
-                                               :profile-id      profile-id
-                                               :message         message
-                                               :history         history
-                                               :context         enriched-context
-                                               :canceled-chan   canceled-chan})
+                     (if (metabrain/serves? profile-id)
+                       (metabrain/run-turn {:conversation-id conversation-id
+                                            :profile-id      profile-id
+                                            :message         message
+                                            :history         history
+                                            :context         enriched-context
+                                            :canceled-chan   canceled-chan})
                        (agent/run-agent-loop
                         (cond-> {:messages              messages
                                  :state                 state

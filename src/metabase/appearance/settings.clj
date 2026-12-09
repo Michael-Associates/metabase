@@ -21,7 +21,10 @@
   :type       :string
   :audit      :getter
   :feature    :whitelabel
-  :default    "Metabase")
+  ;; Michael and Associates fork: the app is MetaDefense. Without the whitelabel feature this setting can't be changed
+  ;; and reads as its default, so every reader of it says MetaDefense: the browser tab, the login page, the About box,
+  ;; the app bar and the home page's welcome, and emails.
+  :default    "MetaDefense")
 
 (defsetting site-name
   (deferred-tru "The name used for this instance of {0}."

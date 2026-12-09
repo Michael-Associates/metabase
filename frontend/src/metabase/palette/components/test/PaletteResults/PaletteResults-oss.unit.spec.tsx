@@ -301,7 +301,7 @@ describe("PaletteResults", () => {
     expect(screen.queryByText("New action")).not.toBeInTheDocument();
   });
 
-  // Michael and Associates fork: explorations are off, since they run on Metabot's own agent and Claude Brain answers
+  // Michael and Associates fork: explorations are off, since they run on Metabot's own agent and MetaBrain answers
   // this fork's chat instead.
   it("should not offer the New research action, even with NLQ access", async () => {
     setup({ query: "new research" });

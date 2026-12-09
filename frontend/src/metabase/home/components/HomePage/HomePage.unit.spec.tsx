@@ -5,7 +5,7 @@ import {
   setupRecentViewsEndpoints,
   setupSearchEndpoints,
 } from "__support__/server-mocks";
-import { createMockState } from "__support__/state";
+import { createMockSettingsState, createMockState } from "__support__/state";
 import { renderWithProviders, screen } from "__support__/ui";
 import { Route } from "metabase/router";
 import type { DashboardId } from "metabase-types/api";
@@ -28,6 +28,7 @@ const setup = async ({ dashboardId }: SetupOpts = {}) => {
       first_name: TEST_USER_NAME,
       custom_homepage: dashboardId ? { dashboard_id: dashboardId } : null,
     }),
+    settings: createMockSettingsState({ "application-name": "MetaDefense" }),
   });
 
   setupDatabasesEndpoints([]);
@@ -54,7 +55,7 @@ describe("HomePage", () => {
   it("should not load metabot-related data when it is disabled", () => {
     setup();
     expect(screen.getByTestId("greeting-message")).toHaveTextContent(
-      "Welcome to the Michael and Associates Data Platform",
+      "Welcome to MetaDefense",
     );
   });
 

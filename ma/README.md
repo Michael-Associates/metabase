@@ -1,7 +1,7 @@
 # Michael and Associates fork of Metabase
 
-This fork is open-source Metabase with our own chart types and our firm's
-branding added. Everything we change lives on the `ma-main` branch, which
+This fork, MetaDefense, is open-source Metabase with our own chart types, our
+firm's branding and our own chat assistant, MetaBrain, added. Everything we change lives on the `ma-main` branch, which
 started from Metabase's `v0.65.3.7` release, and is listed below; the rest of
 Metabase's code is untouched. Their releases live in
 [metabase/metabase](https://github.com/metabase/metabase).
@@ -58,10 +58,14 @@ staging, runs Metabase's official image and never this fork.
     the firm's "MA" icon, and `LogoIcon.tsx` uses it as the app's logo. The
     sample database's row in `DatabaseEngineList.tsx` keeps Metabase's logo,
     since that database is Metabase's.
-  - `nav/components/AppBar/AppBarLogo.tsx`: "M&A Data Platform" next to the
-    logo.
-  - `home/components/HomeGreeting/HomeGreeting.tsx`: "Welcome to the Michael
-    and Associates Data Platform" in place of Metabase's random greetings.
+  - The app is called MetaDefense: it is the default of the
+    `application-name` setting in `appearance/settings.clj`, and
+    `selectors/whitelabel/index.ts` reads that setting without the paid
+    whitelabel feature, so the browser tab, the login page, the About box and
+    emails say MetaDefense.
+  - `nav/components/AppBar/AppBarLogo.tsx`: the app's name next to the logo.
+  - `home/components/HomeGreeting/HomeGreeting.tsx`: "Welcome to MetaDefense"
+    in place of Metabase's random greetings.
   - `home/components/HomeLayout/`: `MaHomeBackground.tsx` and its stylesheet
     fill the home page with the firm's Lady Justice background in place of
     Metabase's lighthouse lines; `HomeLayout.tsx` uses it and keeps the
@@ -88,30 +92,31 @@ staging, runs Metabase's official image and never this fork.
   - `nav/components/AboutModal/AboutModal.tsx`: says this is our build of
     Metabase and links to this repository, as the AGPL asks of a modified
     version. Metabase's trademark line stays.
-- Claude Brain: the chat panel (the button at the top right, Ctrl+E) and the
-  full-page Ask chat are answered by Claude's own agent loop instead of
-  Metabot's.
-  - `ma/claude-brain/`: the service. It runs the Claude Agent SDK (Claude
-    Code's loop as a library) with no built-in tools: its only tools are
-    Metabase's MCP tools, as the signed-in person. Each conversation keeps an
-    agent session on the service's volume, so follow-ups resume it. It also
-    writes conversation titles with a small Claude model. Railway builds it
-    from `ma-main` (service `claude-brain`, root `ma/claude-brain`), so CI
-    builds nothing for a change there.
-  - `src/metabase/metabot/claude_brain.clj`: posts each turn to the service,
+- MetaBrain: the chat panel (the button at the top right, Ctrl+E) and the
+  full-page Ask chat are answered by our own agent loop instead of Metabot's.
+  It is the quick helper; for deep analysis, large builds and custom graphs it
+  hands people off to Claude.ai with our Metabase connector, the firm's main
+  AI tool.
+  - `ma/metabrain/`: the service (its README says how a turn runs). Each step
+    goes through the firm's LLM Router, and its only tools are Metabase's MCP
+    tools, as the signed-in person. Each conversation is stored on the
+    service's volume, so follow-ups build on it. It also writes conversation
+    titles through the router. Railway builds it from `ma-main` (service
+    `metabrain`, root `ma/metabrain`), so CI builds nothing for a change
+    there.
+  - `src/metabase/metabot/metabrain.clj`: posts each turn to the service,
     with an MCP access token for the signed-in person that lasts the turn and
     is revoked when it ends, and streams the service's parts into Metabot's
     own stream, so saving turns, history and titles work as before.
     `metabot/api.clj` uses it for the `internal` and `nlq` profiles.
-  - `metabot/settings.clj`: `ma-claude-brain-url` and
-    `ma-claude-brain-secret` (environment only: `MB_MA_CLAUDE_BRAIN_URL`,
-    `MB_MA_CLAUDE_BRAIN_SECRET`); with both set the panel counts as
-    configured. The assistant's name defaults to "Claude Brain" and Metabot's
-    illustrations are off.
-  - `metabot/conversation_title.clj`: titles come from Claude Brain.
-  - `metabot/components/MetabotIcon/`: Claude Brain's icon
-    (`resources/frontend_client/app/assets/img/ma-claude-brain-icon.png`).
-  - Off while Claude Brain answers, since they run on Metabot's own agent:
+  - `metabot/settings.clj`: `ma-metabrain-url` and `ma-metabrain-secret`
+    (environment only: `MB_MA_METABRAIN_URL`, `MB_MA_METABRAIN_SECRET`); with
+    both set the panel counts as configured. The assistant's name defaults to
+    "MetaBrain" and Metabot's illustrations are off.
+  - `metabot/conversation_title.clj`: titles come from MetaBrain.
+  - `metabot/components/MetabotIcon/`: MetaBrain's icon
+    (`resources/frontend_client/app/assets/img/ma-metabrain-icon.png`).
+  - Off while MetaBrain answers, since they run on Metabot's own agent:
     the SQL editor's helpers (`metabot/api/permissions.clj` reports no SQL
     generation), explorations (the Ask page's Research button in
     `MetabotAsk/MetabotGreeting.tsx`, the command palette's New research and

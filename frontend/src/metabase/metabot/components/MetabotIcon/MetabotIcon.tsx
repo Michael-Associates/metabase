@@ -4,16 +4,16 @@ import { useSetting } from "metabase/settings";
 import { Box, type BoxProps } from "metabase/ui";
 import { getSubpathSafeUrl } from "metabase/urls";
 
-// Michael and Associates fork: Claude Brain's icon (the brain from the firm's ClaudeBrain image) in place of
-// Metabot's built-in icon.
-const CLAUDE_BRAIN_ICON_PATH = "app/assets/img/ma-claude-brain-icon.png";
+// Michael and Associates fork: MetaBrain's icon (the brain from the firm's brain image) in place of Metabot's
+// built-in icon.
+const METABRAIN_ICON_PATH = "app/assets/img/ma-metabrain-icon.png";
 
 export interface MetabotIconProps extends BoxProps {
   size?: number;
 }
 
 /**
- * Renders the metabot icon — Claude Brain's icon in this fork,
+ * Renders the metabot icon: MetaBrain's icon in this fork,
  * or a custom uploaded image from the "metabot-icon" setting.
  */
 export const MetabotIcon = forwardRef<HTMLImageElement, MetabotIconProps>(
@@ -28,7 +28,7 @@ export const MetabotIcon = forwardRef<HTMLImageElement, MetabotIconProps>(
         component="img"
         ref={ref}
         src={
-          isCustomIcon ? metabotIcon : getSubpathSafeUrl(CLAUDE_BRAIN_ICON_PATH)
+          isCustomIcon ? metabotIcon : getSubpathSafeUrl(METABRAIN_ICON_PATH)
         }
         alt={metabotName}
         w={size}

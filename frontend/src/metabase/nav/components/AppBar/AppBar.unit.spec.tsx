@@ -1,4 +1,5 @@
 import { setupUserMetabotPermissionsEndpoint } from "__support__/server-mocks";
+import { createMockSettingsState, createMockState } from "__support__/state";
 import {
   createMockMediaQueryList,
   renderWithProviders,
@@ -68,16 +69,22 @@ describe("AppBar", () => {
       expect(screen.getByTestId("new-button")).toBeInTheDocument();
     });
 
-    it("should show the firm's logo and the app's title", () => {
+    it("should show the firm's logo and the app's name", () => {
       const props = getProps({ isNavBarEnabled: true, isLogoVisible: true });
 
-      renderWithProviders(<AppBar {...props} />);
+      renderWithProviders(<AppBar {...props} />, {
+        storeInitialState: createMockState({
+          settings: createMockSettingsState({
+            "application-name": "MetaDefense",
+          }),
+        }),
+      });
 
       expect(
         screen.getByRole("img", { name: "Michael & Associates" }),
       ).toBeInTheDocument();
       expect(screen.getByTestId("ma-app-title")).toHaveTextContent(
-        "M&A Data Platform",
+        "MetaDefense",
       );
     });
 

@@ -8,25 +8,25 @@ const setup = (metabotIcon: string) =>
     storeInitialState: createMockState({
       settings: createMockSettingsState({
         "metabot-icon": metabotIcon,
-        "metabot-name": "Claude Brain",
+        "metabot-name": "MetaBrain",
       }),
     }),
   });
 
 describe("MetabotIcon", () => {
-  it("should show Claude Brain's icon by default", () => {
+  it("should show MetaBrain's icon by default", () => {
     setup("metabot");
 
-    expect(screen.getByRole("img", { name: "Claude Brain" })).toHaveAttribute(
+    expect(screen.getByRole("img", { name: "MetaBrain" })).toHaveAttribute(
       "src",
-      expect.stringContaining("app/assets/img/ma-claude-brain-icon.png"),
+      expect.stringContaining("app/assets/img/ma-metabrain-icon.png"),
     );
   });
 
   it("should show a custom uploaded icon", () => {
     setup("data:image/png;base64,AAAA");
 
-    expect(screen.getByRole("img", { name: "Claude Brain" })).toHaveAttribute(
+    expect(screen.getByRole("img", { name: "MetaBrain" })).toHaveAttribute(
       "src",
       "data:image/png;base64,AAAA",
     );

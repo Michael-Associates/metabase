@@ -2,7 +2,7 @@
   "Generate and persist short titles for Metabot conversations."
   (:require
    [clojure.string :as str]
-   [metabase.metabot.claude-brain :as claude-brain]
+   [metabase.metabot.metabrain :as metabrain]
    [metabase.metabot.persistence :as metabot.persistence]
    [metabase.metabot.self :as metabot.self]
    [metabase.metabot.settings :as metabot.settings]
@@ -123,10 +123,10 @@
              ;; titles must respect the usage limit too, like metabot.self/call-llm
              (not (metabot.usage/check-usage-limits!)))
     (let [title (clean-title
-                 ;; Michael and Associates fork: with Claude Brain, Claude Brain writes the title; there is no Metabot
-                 ;; model to ask.
-                 (if (metabot.settings/claude-brain-configured?)
-                   (claude-brain/title message)
+                 ;; Michael and Associates fork: with MetaBrain, MetaBrain writes the title; there is no Metabot model
+                 ;; to ask.
+                 (if (metabot.settings/metabrain-configured?)
+                   (metabrain/title message)
                    (:title (metabot.self/call-llm-structured
                             (metabot.settings/llm-mini-model)
                             [{:role "system" :content title-system-prompt}
