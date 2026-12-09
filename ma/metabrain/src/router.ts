@@ -95,7 +95,7 @@ export async function callRouter(
         throw new RouterError(`The LLM Router refused the call (${failure})`);
       }
     } catch (error) {
-      if (signal.aborted || error instanceof RouterError) {
+      if (signal.aborted || !isTransient(error)) {
         throw error;
       }
       failure = describe(error);
@@ -113,6 +113,17 @@ export async function callRouter(
     });
     await sleep(wait, signal);
   }
+}
+
+// Only a network failure (fetch's "fetch failed", or "terminated" when the reply is cut off) or the call's own timeout
+// is worth waiting for. Anything else thrown here is a mistake in the call itself and fails at once.
+function isTransient(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    (error.name === "TimeoutError" ||
+      (error.name === "TypeError" &&
+        (error.message === "fetch failed" || error.message === "terminated")))
+  );
 }
 
 // fetch reports a network failure as "fetch failed"; what failed is in its cause.

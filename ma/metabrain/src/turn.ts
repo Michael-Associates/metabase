@@ -67,8 +67,13 @@ const APP = "metabrain";
 export const MAX_STEPS = 10;
 // The panel shows the start of a tool's result; the model gets it whole.
 const MAX_PANEL_OUTPUT_CHARS = 2000;
-// The display of a custom graph card. MetaBrain never builds one (they are built in Claude.ai).
+// A custom graph card's display and the setting that holds its code (`metabase.ma-graph.core`). MetaBrain never builds
+// or edits one: they are built in Claude.ai.
 const CUSTOM_GRAPH_DISPLAY = "ma_graph";
+const CUSTOM_GRAPH_CODE_SETTING = "ma_graph.html";
+// The output of a call whose result never came back because the person stopped the reply.
+const STOPPED_OUTPUT =
+  "The reply was stopped before this call's result came back; it may have run.";
 
 export async function* runTurn(
   request: TurnRequest,
@@ -102,6 +107,9 @@ class Turn {
   private steps = 0;
   private toolCalls = 0;
   private outcome = "unfinished";
+  // Metabase stores a turn's text parts joined with nothing between them, so each text after the first starts a new
+  // paragraph itself.
+  private wroteText = false;
 
   constructor(request: TurnRequest, signal: AbortSignal) {
     this.request = request;
@@ -129,10 +137,6 @@ class Turn {
     } finally {
       await tools.close();
     }
-    const usage = this.usagePart();
-    if (usage) {
-      yield usage;
-    }
   }
 
   private async *loop(
@@ -142,6 +146,7 @@ class Turn {
     for (let step = 1; step <= MAX_STEPS; step++) {
       yield { type: "start" };
       const reply = await this.step(functionTools);
+      yield this.usagePart();
       yield* this.textParts(reply);
       const calls = reply.tool_calls ?? [];
       if (calls.length === 0) {
@@ -161,15 +166,16 @@ class Turn {
       note: WRAP_UP,
       overrides: { tool_choice: "none" },
     });
+    yield this.usagePart();
     yield* this.textParts(reply);
     const text = handOffText(
       this.request.message,
       "This needs more steps than I take for one question; Claude.ai can finish it.",
-      this.siteOrigin(),
+      this.siteUrl(),
     );
     this.items.push({ role: "assistant", content: text });
     this.outcome = "out of steps";
-    yield { type: "text", id: `hand-off-${this.started}`, text };
+    yield this.textPart(`hand-off-${this.started}`, text);
   }
 
   private async step(
@@ -207,13 +213,22 @@ class Turn {
         .map((part: { text?: string }) => part.text ?? "")
         .join("");
       if (text) {
-        yield {
-          type: "text",
-          id: String(message.id ?? `${this.started}-${this.steps}-${index}`),
+        yield this.textPart(
+          String(message.id ?? `${this.started}-${this.steps}-${index}`),
           text,
-        };
+        );
       }
     }
+  }
+
+  private textPart(id: string, text: string): Part {
+    const part: Part = {
+      type: "text",
+      id,
+      text: this.wroteText ? `\n\n${text}` : text,
+    };
+    this.wroteText = true;
+    return part;
   }
 
   private *handOff(
@@ -236,11 +251,11 @@ class Turn {
         ? args.question
         : this.request.message,
       typeof args.reason === "string" ? args.reason : "",
-      this.siteOrigin(),
+      this.siteUrl(),
     );
     this.items.push({ role: "assistant", content: text });
     this.outcome = "handed off";
-    yield { type: "text", id: `hand-off-${this.started}`, text };
+    yield this.textPart(`hand-off-${this.started}`, text);
   }
 
   private async *runCalls(
@@ -261,18 +276,30 @@ class Turn {
         title: toolTitle(call.name),
       };
     }
-    // The calls of one step are independent of each other, so they run together.
-    const results = await Promise.all(
+    // The calls of one step are independent of each other, so they run together. A call only fails when the person
+    // stops the reply; the calls that finished keep their results, so the next message knows what was done.
+    const settled = await Promise.allSettled(
       prepared.map(({ call, args }) => this.runCall(call, args, tools)),
     );
+    const results = settled.map((outcome) =>
+      outcome.status === "fulfilled"
+        ? outcome.value
+        : { output: STOPPED_OUTPUT, isError: true },
+    );
     for (const [index, { call }] of prepared.entries()) {
-      const result = results[index];
       this.toolCalls++;
       this.items.push({
         type: "function_call_output",
         call_id: call.call_id,
-        output: result.output,
+        output: results[index].output,
       });
+    }
+    const stopped = settled.find((outcome) => outcome.status === "rejected");
+    if (stopped) {
+      throw stopped.reason;
+    }
+    for (const [index, { call }] of prepared.entries()) {
+      const result = results[index];
       const shown = result.output.slice(0, MAX_PANEL_OUTPUT_CHARS);
       yield result.isError
         ? {
@@ -299,18 +326,18 @@ class Turn {
     if (call.name === HAND_OFF_TOOL_NAME) {
       return { output: "Call hand_off_to_claude on its own.", isError: true };
     }
-    if (setsCustomGraph(args)) {
+    if (touchesCustomGraph(args)) {
       return {
-        output: `MetaBrain doesn't build custom graphs. Hand this request off with ${HAND_OFF_TOOL_NAME}.`,
+        output: `MetaBrain doesn't build or edit custom graphs. Hand this request off with ${HAND_OFF_TOOL_NAME}.`,
         isError: true,
       };
     }
     return tools.call(call.name, args, this.signal);
   }
 
-  // MetaDefense's address: Metabase's MCP endpoint is on it.
-  private siteOrigin(): string {
-    return new URL(this.request.mcp.url).origin;
+  // MetaDefense's address (Metabase's Site URL): its MCP endpoint is the Site URL plus /api/mcp.
+  private siteUrl(): string {
+    return this.request.mcp.url.replace(/\/api\/mcp\/?$/, "");
   }
 
   private addUsage(reply: RouterReply) {
@@ -321,11 +348,10 @@ class Turn {
     this.usage.reasoning += reply.usage?.reasoning_tokens ?? 0;
   }
 
-  // The turn's tokens, one total (Metabase keeps the last usage part of each model).
-  private usagePart(): Part | null {
-    if (this.steps === 0) {
-      return null;
-    }
+  // The turn's tokens so far, sent after every step: Metabase takes each usage part as the running total of its model
+  // and the last step's size as the difference from the one before (`metabase.metabot.self.core`), which is how it
+  // measures how full the conversation is.
+  private usagePart(): Part {
     return {
       type: "usage",
       model: `llm-router/${this.usage.model || ROUTE}`,
@@ -384,7 +410,8 @@ function earlierItems(
   return history.map(({ role, text }) => ({ role, content: text }));
 }
 
-// A call left without its output (the person stopped the reply mid-step) gets one, since every call needs one.
+// A call left without its output (the person stopped the reply between the model's answer and the calls) gets one,
+// since every call needs one.
 function withOpenCallsClosed(items: Item[]): Item[] {
   const answered = new Set(
     items
@@ -398,7 +425,7 @@ function withOpenCallsClosed(items: Item[]): Item[] {
       closed.push({
         type: "function_call_output",
         call_id: item.call_id,
-        output: "Not run: the reply was stopped.",
+        output: STOPPED_OUTPUT,
       });
     }
   }
@@ -416,16 +443,20 @@ function parseArguments(text: string): Record<string, unknown> | null {
   }
 }
 
-// Whether a call sets a card's display to a custom graph, anywhere in its arguments.
-function setsCustomGraph(value: unknown): boolean {
+// Whether a call makes a custom graph or changes one's code, anywhere in its arguments: a display of ma_graph, or the
+// graph code setting (an update to an existing graph's code needs no display).
+function touchesCustomGraph(value: unknown): boolean {
   if (value === CUSTOM_GRAPH_DISPLAY) {
     return true;
   }
   if (Array.isArray(value)) {
-    return value.some(setsCustomGraph);
+    return value.some(touchesCustomGraph);
   }
   if (value && typeof value === "object") {
-    return Object.values(value).some(setsCustomGraph);
+    return (
+      Object.hasOwn(value, CUSTOM_GRAPH_CODE_SETTING) ||
+      Object.values(value).some(touchesCustomGraph)
+    );
   }
   return false;
 }

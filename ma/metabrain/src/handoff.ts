@@ -54,14 +54,17 @@ const METADEFENSE_PATH =
 export function handOffText(
   question: string,
   reason: string,
-  siteOrigin: string,
+  siteUrl: string,
 ): string {
-  const text = question
-    .trim()
+  // Cut by characters, not UTF-16 units, so an emoji is never split in half; and any half that came in already
+  // becomes a replacement character, since a link can't carry one.
+  const text = Array.from(question.trim())
     .slice(0, MAX_QUESTION_CHARS)
+    .join("")
+    .toWellFormed()
     .replace(
       METADEFENSE_PATH,
-      (_match, before: string, path: string) => `${before}${siteOrigin}${path}`,
+      (_match, before: string, path: string) => `${before}${siteUrl}${path}`,
     );
   // Parentheses would end the Markdown link early.
   const link = `https://claude.ai/new?q=${encodeURIComponent(text).replace(/\(/g, "%28").replace(/\)/g, "%29")}`;

@@ -13,7 +13,13 @@ import { runTurn, type TurnRequest } from "./turn.ts";
 
 const PORT = Number(process.env.PORT ?? 8080);
 const SECRET = requiredEnv("METABRAIN_SECRET");
-requiredEnv("METABRAIN_ROUTER_KEY");
+// The router key travels in a request header. Anything but visible ASCII (a line break from a wrapped paste) would
+// make every call fail with the key itself in the error message, so the service refuses to start instead.
+if (!/^[\x21-\x7e]+$/.test(requiredEnv("METABRAIN_ROUTER_KEY"))) {
+  throw new Error(
+    "METABRAIN_ROUTER_KEY has characters a request header can't carry: paste it again, on one line",
+  );
+}
 
 // A turn's request carries Metabase's chat context, which includes the queries on screen.
 const MAX_BODY_BYTES = 5 * 1024 * 1024;
