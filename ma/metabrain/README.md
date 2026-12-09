@@ -32,9 +32,11 @@ Both POSTs need `Authorization: Bearer <METABRAIN_SECRET>`.
   code `ma_graph.html`) never reaches Metabase.
 - The SQL editor (`src/editor.ts`): when the person has one open, MetaBrain
   gets `write_sql_to_editor`, which sends Metabase a `code_edit` part; the
-  editor shows the SQL as a proposed change. In the editor's prompt box (the
-  `sql` profile) writing the SQL ends the turn, there is no hand-off (the box
-  shows one line, without links), and an answer without SQL shows in the box.
+  editor shows the SQL as a proposed change. In the `sql` profile (the
+  editor's prompt box and its "fix it" button) writing the SQL ends the turn,
+  there is no hand-off (the box shows one line, without links), and an answer
+  without SQL shows as a short message. An editor that takes no proposed
+  changes sends no editor context; MetaBrain then says what to change.
 - `src/conversations.ts`: each conversation is stored on the volume, so a
   follow-up builds on the queries already run. Earlier turns are stored
   compact (no reasoning items, tool results cut to their start), the newest

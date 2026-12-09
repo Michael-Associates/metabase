@@ -9,6 +9,7 @@ import {
   type MetabotAgentTurnDisplayError,
   addDeveloperMessage,
   getMessages,
+  getMetabotState,
   getMetabotSuggestedCodeEdit,
   removeSuggestedCodeEdit,
   startNewConversation,
@@ -30,7 +31,8 @@ type SubmitInputResult = Awaited<
   ReturnType<ReturnType<typeof useMetabotAgent>["submitInput"]>
 >;
 
-const responseHasCodeEdit = (action: SubmitInputResult) => {
+// Michael and Associates fork: exported for the SQL editor's "fix it" button (FixSqlQueryButton).
+export const responseHasCodeEdit = (action: SubmitInputResult) => {
   return (
     isFulfilled(action) &&
     action.payload.data?.processedResponse.data.some(
@@ -45,11 +47,22 @@ export type MetabotSQLPromptNote =
   | MetabotAgentTurnDisplayError
   | { type: "reply"; message: string };
 
-// Michael and Associates fork: what the assistant wrote in its last turn, after the person's last message.
-const lastTurnReply = (
+// Michael and Associates fork: what the assistant answered in a turn that ran (a slash command runs none) and wrote
+// no SQL: its text after the person's last message. Used by the prompt box and the "fix it" button.
+export const lastTurnReply = (
   state: State,
-  conversationId: string,
+  conversationId: string | undefined,
+  action: SubmitInputResult,
 ): MetabotSQLPromptNote | undefined => {
+  if (
+    !conversationId ||
+    !isFulfilled(action) ||
+    !action.payload?.success ||
+    !action.payload.data ||
+    !getMetabotState(state).conversations[conversationId]
+  ) {
+    return undefined;
+  }
   const messages = getMessages(state, conversationId);
   const lastUserMessage = messages.findLastIndex(
     (message) => message.role === "user",
@@ -102,10 +115,7 @@ export function useMetabotSQLSuggestion({
         (isFulfilled(action) && !action.payload?.success) ||
         !responseHasCodeEdit(action)
       ) {
-        const reply =
-          isFulfilled(action) && action.payload?.success
-            ? lastTurnReply(store.getState(), conversationId)
-            : undefined;
+        const reply = lastTurnReply(store.getState(), conversationId, action);
         const error = nextError ||
           reply || {
             type: "message",

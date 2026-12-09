@@ -36,9 +36,8 @@
 (set! *warn-on-reflection* true)
 
 (def ^:private served-profiles
-  "The chat panel (`internal`, which also serves the SQL editor's \"fix it\" button), the full-page Ask chat (`nlq`) and
-  the SQL editor's prompt box (`sql`). Other profiles keep Metabot's own agent; their entry points are hidden in this
-  fork."
+  "The chat panel (`internal`), the full-page Ask chat (`nlq`) and the SQL editor's prompt box and \"fix it\" button
+  (`sql`). Other profiles keep Metabot's own agent; their entry points are hidden in this fork."
   #{:internal :nlq :sql})
 
 (defn serves?

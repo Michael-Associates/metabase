@@ -22,7 +22,7 @@ export function instructions(
 ): string {
   return [
     `You are MetaBrain, the assistant built into MetaDefense, the data platform of Michael and Associates (the firm's Metabase). People at Michael and Associates, a criminal defense law firm, ask you things in a chat panel beside whatever they are looking at in MetaDefense, or in the prompt box of a SQL editor.`,
-    sqlBox ? sqlBoxSection(maxSteps) : chatSections(maxSteps),
+    sqlBox ? sqlBoxSection(maxSteps, editor) : chatSections(maxSteps),
     HOW_YOU_WORK,
     editor ? editorSection(editor) : null,
     sqlBox ? null : WRITING,
@@ -52,9 +52,14 @@ Call ${HAND_OFF_TOOL_NAME} instead of doing the work when the person asks for:
 Decide early: a search or two to understand the request is fine, a long investigation is not. You get at most ${maxSteps} rounds of tool calls per message; when a request would need more, hand it off. When you hand off, call ${HAND_OFF_TOOL_NAME} as your only tool call and write nothing else.`;
 }
 
-function sqlBoxSection(maxSteps: number): string {
+function sqlBoxSection(maxSteps: number, editor: EditorBuffer | null): string {
+  // The "fix it" button of an editor that takes no proposed changes (the native model editor) sends no editor.
+  if (!editor) {
+    return `# Fixing SQL
+The person asked you to fix the SQL they are editing, from an editor you can't write into. Find what is wrong (the query and its error are in <metabase_context>), check your fix with execute_sql, then reply in one or two short plain sentences, without Markdown, saying what to change: they show as a short message. You get at most ${maxSteps} rounds of tool calls.`;
+  }
   return `# Writing SQL in the SQL editor's prompt box
-The person typed a request in their SQL editor's prompt box. Answer it with SQL:
+The person typed a request in their SQL editor's prompt box, or asked you to fix its query. Answer it with SQL:
 - Find the tables and columns you need (search, browse_data, get_content).
 - Run the query once with execute_sql and fix it until it runs.
 - Call ${WRITE_SQL_TOOL_NAME} with the complete query. That is your answer: it ends your turn.

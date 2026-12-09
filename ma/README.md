@@ -113,14 +113,16 @@ production; see "How a release reaches staging and production" below.
     `metabot/api.clj` uses it for the `internal`, `nlq` and `sql` profiles.
     It passes on the service's `code_edit` parts too, so SQL MetaBrain writes
     reaches the person's SQL editor.
-  - The SQL editor: "Write SQL for me" (its prompt box, Ctrl+Shift+I, the
-    `sql` profile) and "Have MetaBrain fix it" (on a failed query) are
+  - The SQL editor: "Write SQL for me" (its prompt box, Ctrl+Shift+I) and
+    "Have MetaBrain fix it" (on a failed query), both the `sql` profile, are
     answered by MetaBrain, which writes the SQL into the editor as a proposed
     change. Who may use them is Metabase's own SQL generation permission.
-    When MetaBrain answers the prompt box without SQL (a question back, or why
-    it can't), the box shows that answer as a note rather than a generic error
-    (`metabot/hooks/use-metabot-sql-suggestion.tsx`, the `reply` display type
-    in `metabot/state/types.ts`, `MetabotInlineSQLPrompt.tsx`).
+    When MetaBrain answers without SQL (a question back, why it can't, or an
+    editor that takes no proposed changes, like the model editor's), the
+    prompt box shows that answer as a grey note and the "fix it" button as a
+    message, rather than a generic error or nothing
+    (`metabot/hooks/use-metabot-sql-suggestion.tsx` with its `reply` note,
+    `MetabotInlineSQLPrompt.tsx`, `FixSqlQueryButton.tsx`).
   - `metabot/settings.clj`: `ma-metabrain-url` and `ma-metabrain-secret`
     (environment only: `MB_MA_METABRAIN_URL`, `MB_MA_METABRAIN_SECRET`); with
     both set the panel counts as configured. The assistant's name defaults to
