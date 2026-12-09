@@ -1,14 +1,16 @@
 # Michael and Associates fork of Metabase
 
 This fork, MetaDefense, is open-source Metabase with our own chart types, our
-firm's branding and our own chat assistant, MetaBrain, added. Everything we change lives on the `ma-main` branch, which
-started from Metabase's `v0.65.3.7` release, and is listed below; the rest of
-Metabase's code is untouched. Their releases live in
+firm's branding and our own chat assistant, MetaBrain, added. Everything we
+change lives on the `ma-main` branch, which started from Metabase's
+`v0.65.3.7` release, and is listed below; the rest of Metabase's code is
+untouched. Their releases live in
 [metabase/metabase](https://github.com/metabase/metabase).
 
-It's an experiment. It runs only in its own Railway project, "Metabase Fork
-Sandbox", against Metabase's Sample Database. Our real Metabase, production and
-staging, runs Metabase's official image and never this fork.
+Every change is tried first in its own Railway project, "Metabase Fork
+Sandbox", against Metabase's Sample Database. Our real Metabase (Railway
+project "Metabase") moves to the fork through its staging environment, then
+production; see "How a release reaches staging and production" below.
 
 ## What we changed
 
@@ -161,6 +163,47 @@ high ("Workflows are not currently being run on this fork due to the scale of
 GitHub Actions usage"), and a repository admin then has to re-enable them on
 the repository's Actions page. A full run takes about 20 minutes of runners, so
 push a ready pull request's fixes together rather than one at a time.
+
+## How a release reaches staging and production
+
+Our real Metabase runs from two more branches, `staging` and `production`.
+Each environment of the "Metabase" Railway project follows its own branch:
+
+- Metabase (`metabase-staging`, `metabase`): root `ma/deploy`, watching
+  `ma/deploy/**`. It is the same Dockerfile the sandbox runs, so an
+  environment runs the release that `ma/deploy/Dockerfile` names on its
+  branch.
+- MetaBrain (`metabrain`): root `ma/metabrain`, watching `ma/metabrain/**`, a
+  volume at `/data`, health check `/health`, private network name
+  `metabrain`.
+
+To move what the sandbox runs and has passed its tests:
+
+1. Open a pull request from `ma-main` into `staging` and merge it. Pull
+   requests into `staging` and `production` run no CI: the release was built
+   and checked when its code merged into `ma-main`, and the sandbox ran it.
+2. Test staging. Production moves only after staging passes, with Marcio's
+   go, and right after a fresh backup of production's application database:
+   open a pull request from `staging` into `production` and merge it.
+
+Variables, per environment:
+
+- Metabase keeps its own (`MB_DB_*` and the rest) and adds
+  `MB_MA_METABRAIN_URL=http://metabrain.railway.internal:8080` and
+  `MB_MA_METABRAIN_SECRET=${{metabrain.METABRAIN_SECRET}}`.
+- MetaBrain: `METABRAIN_SECRET` (a random value of its own),
+  `METABRAIN_ROUTER_KEY` (MetaBrain's LLM Router key, in Bitwarden, IT Admin;
+  pasted by hand) and `METABRAIN_CLAUDE_CONNECTOR` (the name of that
+  Metabase's connector in Claude.ai).
+- MetaBrain needs Metabase's Site URL set and its MCP server on for the people
+  who use the chat.
+
+Rolling back: staging runs the same Metabase version as the official image it
+ran before (`metabase/metabase:v0.65.3.7`), so pointing the service back at
+that image works with the same application database. Production runs v0.64
+today; moving it to the fork migrates its application database to v0.65, one
+way, so its rollback is restoring the backup taken right before the move and
+running `metabase/metabase:v0.64.5.5` again.
 
 ## Rolling back
 
