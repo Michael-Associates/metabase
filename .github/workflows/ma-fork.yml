@@ -150,8 +150,9 @@ jobs:
         run: bun run type-check-pure
       # The tests of every folder our changes touch: the charts and the
       # Metabase files they register in, the branding (with the app's name,
-      # MetaDefense), then MetaBrain's icon and the entry points it hides (the
-      # Ask page's Research button, the command palette's New research).
+      # MetaDefense), then MetaBrain's icon, the SQL editor's prompt box and
+      # "fix it" button it answers, and the entry points it hides (the Ask
+      # page's Research button, the command palette's New research).
       - name: Run unit tests for our changes
         run: >-
           bun run test-unit-keep-cljs --silent
@@ -170,6 +171,8 @@ jobs:
           "frontend/src/metabase/styled-components/"
           "frontend/src/metabase/selectors/whitelabel/"
           "frontend/src/metabase/metabot/components/MetabotIcon/"
+          "frontend/src/metabase/metabot/components/MetabotInlineSQLPrompt/"
+          "frontend/src/metabase/metabot/components/FixSqlQueryButton/"
           "frontend/src/metabase/metabot/components/MetabotAsk/"
           "frontend/src/metabase/palette/"
       # The backend of custom graphs: who may save graph code, the sealed page

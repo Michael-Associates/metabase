@@ -8,9 +8,22 @@ import {
   saveConversation,
   type StoredConversation,
 } from "./conversations.ts";
+import {
+  codeEditPart,
+  editorBuffer,
+  type EditorBuffer,
+  WRITE_SQL_TOOL,
+  WRITE_SQL_TOOL_NAME,
+} from "./editor.ts";
 import { HAND_OFF_TOOL, HAND_OFF_TOOL_NAME, handOffText } from "./handoff.ts";
 import { MetabaseTools, type ToolResult } from "./metabase.ts";
-import { instructions, turnMessage, WRAP_UP } from "./prompt.ts";
+import {
+  instructions,
+  type Situation,
+  sqlBoxOutOfSteps,
+  turnMessage,
+  WRAP_UP,
+} from "./prompt.ts";
 import {
   callRouter,
   type FunctionCall,
@@ -27,6 +40,9 @@ export interface HistoryEntry {
 
 export interface TurnRequest {
   conversationId: string;
+  // Where the person asked: "internal" (the chat panel), "nlq" (the full-page Ask chat) or "sql" (the SQL editor's
+  // prompt box). Metabase builds from before "sql" existed sent no profile.
+  profile?: string;
   message: string;
   // Metabase's chat context: what the person is looking at, their local time, what they may do.
   context: unknown;
@@ -50,6 +66,7 @@ export type Part =
     }
   | { type: "tool-output"; id: string; result: { output: string } }
   | { type: "tool-output"; id: string; error: { message: string } }
+  | ReturnType<typeof codeEditPart>
   | {
       type: "usage";
       model: string;
@@ -110,10 +127,17 @@ class Turn {
   // Metabase stores a turn's text parts joined with nothing between them, so each text after the first starts a new
   // paragraph itself.
   private wroteText = false;
+  private readonly situation: Situation;
+  // Whether this turn put SQL in the person's editor.
+  private wroteSql = false;
 
   constructor(request: TurnRequest, signal: AbortSignal) {
     this.request = request;
     this.signal = signal;
+    this.situation = {
+      sqlBox: request.profile === "sql",
+      editor: editorBuffer(request.context),
+    };
     const earlierTurns = request.history.filter(
       (entry) => entry.role === "user",
     ).length;
@@ -132,8 +156,15 @@ class Turn {
       this.request.mcp.token,
       this.signal,
     );
+    // The prompt box shows one line, so it has no hand-off; SQL goes to the editor only when one is open.
+    const { sqlBox, editor } = this.situation;
+    const functionTools = [
+      ...tools.tools,
+      ...(sqlBox ? [] : [HAND_OFF_TOOL]),
+      ...(editor ? [WRITE_SQL_TOOL] : []),
+    ];
     try {
-      yield* this.loop([...tools.tools, HAND_OFF_TOOL], tools);
+      yield* this.loop(functionTools, tools);
     } finally {
       await tools.close();
     }
@@ -159,6 +190,18 @@ class Turn {
         return;
       }
       yield* this.runCalls(calls, tools);
+      // In the prompt box, SQL in the editor is the answer.
+      if (this.situation.sqlBox && this.wroteSql) {
+        this.outcome = "wrote SQL";
+        return;
+      }
+    }
+    if (this.situation.sqlBox) {
+      const text = sqlBoxOutOfSteps();
+      this.items.push({ role: "assistant", content: text });
+      this.outcome = "out of steps";
+      yield this.textPart(`out-of-steps-${this.started}`, text);
+      return;
     }
     // Every round is used: the model says what it found, and the person gets the way to Claude.ai.
     yield { type: "start" };
@@ -187,7 +230,7 @@ class Turn {
   ): Promise<RouterReply> {
     this.steps++;
     const input: Item[] = [
-      { role: "developer", content: instructions(MAX_STEPS) },
+      { role: "developer", content: instructions(MAX_STEPS, this.situation) },
       ...this.earlier,
       // This message with what the person is looking at; it is stored without it.
       { role: "user", content: turnMessage(this.request) },
@@ -298,7 +341,7 @@ class Turn {
     if (stopped) {
       throw stopped.reason;
     }
-    for (const [index, { call }] of prepared.entries()) {
+    for (const [index, { call, args }] of prepared.entries()) {
       const result = results[index];
       const shown = result.output.slice(0, MAX_PANEL_OUTPUT_CHARS);
       yield result.isError
@@ -308,6 +351,12 @@ class Turn {
             error: { message: shown || "The tool failed." },
           }
         : { type: "tool-output", id: call.call_id, result: { output: shown } };
+      // SQL for the editor goes to Metabase as a code edit, which the editor shows as a proposed change.
+      const { editor } = this.situation;
+      if (call.name === WRITE_SQL_TOOL_NAME && !result.isError && editor) {
+        this.wroteSql = true;
+        yield codeEditPart(editor, String(args?.sql));
+      }
     }
   }
 
@@ -325,6 +374,9 @@ class Turn {
     }
     if (call.name === HAND_OFF_TOOL_NAME) {
       return { output: "Call hand_off_to_claude on its own.", isError: true };
+    }
+    if (call.name === WRITE_SQL_TOOL_NAME) {
+      return writeSqlResult(this.situation.editor, args);
     }
     if (touchesCustomGraph(args)) {
       return {
@@ -430,6 +482,28 @@ function withOpenCallsClosed(items: Item[]): Item[] {
     }
   }
   return closed;
+}
+
+// What write_sql_to_editor tells the model; the code edit itself is sent once the call's output is.
+function writeSqlResult(
+  editor: EditorBuffer | null,
+  args: Record<string, unknown>,
+): ToolResult {
+  if (!editor) {
+    return {
+      output:
+        "The person has no SQL editor open; show the SQL in your reply instead.",
+      isError: true,
+    };
+  }
+  if (typeof args.sql !== "string" || !args.sql.trim()) {
+    return { output: "Send the complete query in sql.", isError: true };
+  }
+  return {
+    output:
+      "The SQL is in the person's editor as a proposed change, for them to accept or reject.",
+    isError: false,
+  };
 }
 
 function parseArguments(text: string): Record<string, unknown> | null {
