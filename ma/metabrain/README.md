@@ -23,13 +23,20 @@ Both POSTs need `Authorization: Bearer <METABRAIN_SECRET>`.
   results back, until the model answers.
 - MetaBrain is the quick helper; Claude.ai with the Metabase connector is the
   firm's main AI tool. The model hands a request off (`src/handoff.ts`) when it
-  is a custom graph (always), a deep analysis or a large build. A message gets
-  at most 10 rounds of tool calls; after that the model says what it found and
+  is a deep analysis, a large build or a whole report as a custom graph. A
+  message gets at most 10 rounds of tool calls; after that the model says what
+  it found and
   the reply ends with the hand-off. The service writes the hand-off: a link
   that opens Claude.ai with the question typed in (MetaDefense paths in it
   become full links), and the question itself.
-- A call that would make or edit a custom graph (display `ma_graph`, or its
-  code `ma_graph.html`) never reaches Metabase.
+- Custom graphs (`src/graphs.ts`; display `ma_graph`, a question drawn by its
+  own HTML page in `ma_graph.html`): MetaBrain explains, changes and builds
+  them, after reading Metabase's `custom-graphs` guide (`learn`).
+  `read_custom_graph` gives the model a graph's page as plain text, and
+  `edit_custom_graph` applies exact replacements to it and saves it, so a small
+  change never means writing a 15,000 to 35,000 character page out again (and
+  never runs past the router's limit on one reply). Both use Metabase's MCP
+  tools as the person, so only admins can save a page, as everywhere else.
 - The SQL editor (`src/editor.ts`): when the person has one open, MetaBrain
   gets `write_sql_to_editor`, which sends Metabase a `code_edit` part; the
   editor shows the SQL as a proposed change. In the `sql` profile (the

@@ -96,9 +96,9 @@ production; see "How a release reaches staging and production" below.
     version. Metabase's trademark line stays.
 - MetaBrain: the chat panel (the button at the top right, Ctrl+E) and the
   full-page Ask chat are answered by our own agent loop instead of Metabot's.
-  It is the quick helper; for deep analysis, large builds and custom graphs it
-  hands people off to Claude.ai with our Metabase connector, the firm's main
-  AI tool.
+  It is the quick helper, and it explains, changes and builds custom graphs;
+  for deep analysis, large builds and whole reports as custom graphs it hands
+  people off to Claude.ai with our Metabase connector, the firm's main AI tool.
   - `ma/metabrain/`: the service (its README says how a turn runs). Each step
     goes through the firm's LLM Router, and its only tools are Metabase's MCP
     tools, as the signed-in person. Each conversation is stored on the

@@ -15,6 +15,14 @@ import {
   WRITE_SQL_TOOL,
   WRITE_SQL_TOOL_NAME,
 } from "./editor.ts";
+import {
+  EDIT_GRAPH_TOOL,
+  EDIT_GRAPH_TOOL_NAME,
+  editCustomGraph,
+  READ_GRAPH_TOOL,
+  READ_GRAPH_TOOL_NAME,
+  readCustomGraph,
+} from "./graphs.ts";
 import { HAND_OFF_TOOL, HAND_OFF_TOOL_NAME, handOffText } from "./handoff.ts";
 import { MetabaseTools, type ToolResult } from "./metabase.ts";
 import {
@@ -84,10 +92,6 @@ const APP = "metabrain";
 export const MAX_STEPS = 10;
 // The panel shows the start of a tool's result; the model gets it whole.
 const MAX_PANEL_OUTPUT_CHARS = 2000;
-// A custom graph card's display and the setting that holds its code (`metabase.ma-graph.core`). MetaBrain never builds
-// or edits one: they are built in Claude.ai.
-const CUSTOM_GRAPH_DISPLAY = "ma_graph";
-const CUSTOM_GRAPH_CODE_SETTING = "ma_graph.html";
 // The output of a call whose result never came back because the person stopped the reply.
 const STOPPED_OUTPUT =
   "The reply was stopped before this call's result came back; it may have run.";
@@ -156,11 +160,12 @@ class Turn {
       this.request.mcp.token,
       this.signal,
     );
-    // The prompt box shows one line, so it has no hand-off; SQL goes to the editor only when one is open.
+    // The prompt box shows one line and only writes SQL, so it has no hand-off and no custom graph tools; SQL goes to
+    // the editor only when one is open.
     const { sqlBox, editor } = this.situation;
     const functionTools = [
       ...tools.tools,
-      ...(sqlBox ? [] : [HAND_OFF_TOOL]),
+      ...(sqlBox ? [] : [HAND_OFF_TOOL, READ_GRAPH_TOOL, EDIT_GRAPH_TOOL]),
       ...(editor ? [WRITE_SQL_TOOL] : []),
     ];
     try {
@@ -378,18 +383,19 @@ class Turn {
     if (call.name === WRITE_SQL_TOOL_NAME) {
       return writeSqlResult(this.situation.editor, args);
     }
-    if (touchesCustomGraph(args)) {
-      return {
-        output: `MetaBrain doesn't build or edit custom graphs. Hand this request off with ${HAND_OFF_TOOL_NAME}.`,
-        isError: true,
-      };
+    if (call.name === READ_GRAPH_TOOL_NAME) {
+      return readCustomGraph(tools, args, this.signal);
+    }
+    if (call.name === EDIT_GRAPH_TOOL_NAME) {
+      return editCustomGraph(tools, args, this.signal);
     }
     return tools.call(call.name, args, this.signal);
   }
 
-  // MetaDefense's address (Metabase's Site URL): its MCP endpoint is the Site URL plus /api/mcp.
+  // MetaDefense's address (Metabase's Site URL): its MCP endpoint is the Site URL plus /api/ and the endpoint's name
+  // (`metabase.mcp.core/mcp-canonical-path`, /api/metabase-mcp in v0.65).
   private siteUrl(): string {
-    return this.request.mcp.url.replace(/\/api\/mcp\/?$/, "");
+    return this.request.mcp.url.replace(/\/api\/[^/]+\/?$/, "");
   }
 
   private addUsage(reply: RouterReply) {
@@ -515,22 +521,4 @@ function parseArguments(text: string): Record<string, unknown> | null {
   } catch {
     return null;
   }
-}
-
-// Whether a call makes a custom graph or changes one's code, anywhere in its arguments: a display of ma_graph, or the
-// graph code setting (an update to an existing graph's code needs no display).
-function touchesCustomGraph(value: unknown): boolean {
-  if (value === CUSTOM_GRAPH_DISPLAY) {
-    return true;
-  }
-  if (Array.isArray(value)) {
-    return value.some(touchesCustomGraph);
-  }
-  if (value && typeof value === "object") {
-    return (
-      Object.hasOwn(value, CUSTOM_GRAPH_CODE_SETTING) ||
-      Object.values(value).some(touchesCustomGraph)
-    );
-  }
-  return false;
 }
