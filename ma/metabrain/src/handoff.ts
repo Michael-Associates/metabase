@@ -1,7 +1,7 @@
 // Michael and Associates fork: MetaBrain's hand-off to Claude.ai. MetaBrain is the quick helper inside MetaDefense;
-// the firm's main AI tool is Claude.ai with its Metabase connector. When a request is too big for MetaBrain (a custom
-// graph, a deep analysis, a large build), the model calls the hand-off tool with the question written to stand on its
-// own, and the service writes the reply: why, a link that opens Claude.ai with the question typed in, and the question
+// the firm's main AI tool is Claude.ai with its Metabase connector. When a request is too big for MetaBrain (a deep
+// analysis, a large build, a whole report as a custom graph), the model calls the hand-off tool with the question
+// written to stand on its own, and the service writes the reply: why, a link that opens Claude.ai with the question typed in, and the question
 // itself in case the link doesn't fill it in. The service writes it, not the model, so the link is always right.
 import type { FunctionTool } from "./router.ts";
 
@@ -33,7 +33,7 @@ export const HAND_OFF_TOOL: FunctionTool = {
         type: "string",
         description:
           "One short sentence to the person saying why Claude.ai is the place for this, for example: " +
-          "'Custom graphs are built in Claude.ai.'",
+          "'An analysis across this many tables is done in Claude.ai.'",
       },
     },
     required: ["question", "reason"],
