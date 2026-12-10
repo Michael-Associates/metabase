@@ -68,6 +68,16 @@ export class MetabaseTools {
     args: Record<string, unknown>,
     signal: AbortSignal,
   ): Promise<ToolResult> {
+    const { text, isError } = await this.callText(name, args, signal);
+    return { output: truncate(text), isError };
+  }
+
+  // A call's whole text, never cut: for the service's own reads (a custom graph's page), not for the model.
+  async callText(
+    name: string,
+    args: Record<string, unknown>,
+    signal: AbortSignal,
+  ): Promise<{ text: string; isError: boolean }> {
     try {
       const result = await this.client.callTool(
         { name, arguments: args },
@@ -85,17 +95,14 @@ export class MetabaseTools {
         (result.structuredContent
           ? JSON.stringify(result.structuredContent)
           : "");
-      return {
-        output: truncate(output || "(no output)"),
-        isError: result.isError === true,
-      };
+      return { text: output || "(no output)", isError: result.isError === true };
     } catch (error) {
       if (signal.aborted) {
         throw error;
       }
       // The model reads the failure and decides what to do, as with a tool's own error.
       return {
-        output: `The tool call failed: ${error instanceof Error ? error.message : String(error)}`,
+        text: `The tool call failed: ${error instanceof Error ? error.message : String(error)}`,
         isError: true,
       };
     }
