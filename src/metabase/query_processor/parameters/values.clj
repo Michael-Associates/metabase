@@ -24,6 +24,7 @@
    [metabase.permissions.core :as perms]
    [metabase.query-processor.compile :as qp.compile]
    [metabase.query-processor.core :as qp]
+   [metabase.query-processor.db :as qp.db]
    [metabase.query-processor.error-type :as qp.error-type]
    [metabase.query-processor.util.persisted-cache :as qp.persistence]
    [metabase.util :as u]
@@ -366,6 +367,25 @@
   (defmethod parse-tag tag-type
     [_metadata-providerable tag params]
     (param-value-for-raw-value-tag tag params)))
+
+;;; Michael and Associates fork: the email of the person running the query
+;;; (`:metabase.lib.schema.template-tag/current-user-email`), so a question can show each person only their own rows.
+;;;
+;;; - The value comes only from who runs the query, never from `params`: dashboards and the MCP tools pass parameters
+;;;   aimed at any tag (`metabase.query-processor.card/*allow-arbitrary-mbql-parameters*`), so one aimed at this tag
+;;;   must change nothing. A tag's `:default` is ignored for the same reason.
+;;; - The person is read by id, never from `api/*current-user*`: public and embedded dashboard cards bind the id to nil
+;;;   but leave that delay in place.
+;;; - With nobody signed in (a public link, an embed, model caching, a background job) the query fails rather than run
+;;;   for nobody. Subscriptions and alerts run as their creator, so they get the creator's email.
+;;; - The email is a bind value (`?`) like any text parameter, and it is part of the compiled query that the result
+;;;   cache hashes, so one person's cached results are never served to another.
+(mu/defmethod parse-tag :current-user-email :- :string
+  [_metadata-providerable {:keys [display-name], :as _tag} _params]
+  (or (some-> api/*current-user-id* qp.db/user-email)
+      (throw (ex-info (tru "{0} is the email of the person viewing, so this question only runs for someone signed in."
+                           (pr-str display-name))
+                      {:type qp.error-type/missing-required-parameter}))))
 
 ;;; Parsing Values
 

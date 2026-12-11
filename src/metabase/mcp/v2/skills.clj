@@ -140,6 +140,9 @@
                 (str "  raw variable:  {\"type\": \"text\" | \"number\" | \"date\" | \"boolean\", "
                      "\"display_name\"?, \"required\"?, \"default\"?}")
                 "  time grouping: {\"type\": \"temporal-unit\", \"field_id\": <numeric id or entity_id>}"
+                ;; Michael and Associates fork.
+                (str "  viewer's email: {\"type\": \"current-user-email\", \"display_name\"?} "
+                     "(filled in with the email of whoever runs the question; no widget, no value)")
                 (str "Write a field filter BARE in the SQL (WHERE {{tag}}, never col = {{tag}}); "
                      "a raw variable is a literal you wrap yourself (WHERE total > {{tag}}). "
                      "get_content's template_tags are accepted back verbatim; "

@@ -53,6 +53,8 @@ const VARIABLE_ICONS: Record<TemplateTagType, IconName | null> = {
   card: null,
   snippet: null,
   table: null,
+  // Michael and Associates fork: never offered as a filter target (no parameter type matches it).
+  "current-user-email": null,
 };
 
 export type StructuredQuerySectionOption = {

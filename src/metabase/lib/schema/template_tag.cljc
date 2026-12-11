@@ -17,7 +17,9 @@
   "Schema for valid values of template tag `:type`."
   [:enum
    {:decode/normalize common/normalize-keyword}
-   :snippet :card :dimension :number :text :date :boolean :temporal-unit :table])
+   :snippet :card :dimension :number :text :date :boolean :temporal-unit :table
+   ;; Michael and Associates fork: see ::current-user-email below.
+   :current-user-email])
 
 (mr/def ::name
   [:ref
@@ -167,6 +169,26 @@
      [:source-filters        {:optional true} [:sequential [:ref ::source-filter]]]]]
    [:ref ::disallow-dimension]])
 
+;; Michael and Associates fork: the email of the person running the query, which the query processor fills in from the
+;; signed-in user (`metabase.query-processor.parameters.values`), so a question can show each person only their own
+;; rows. It never becomes a parameter, so there is no filter widget and no value can be passed in for it; any
+;; `:default` or `:required` left over from the tag's previous type is ignored.
+;;
+;; Example:
+;;
+;;    {:id           "5a3e1f3c-6a4e-4a8f-9a63-3c1d2b0e9f10"
+;;     :name         "me"
+;;     :display-name "Me"
+;;     :type         :current-user-email}
+(mr/def ::current-user-email
+  [:and
+   [:merge
+    [:ref ::value.common]
+    [:map
+     [:type [:= :current-user-email]]
+     [:widget-type {:optional true} [:maybe [:ref ::widget-type]]]]]
+   [:ref ::disallow-dimension]])
+
 (def raw-value-template-tag-types
   "Set of valid values of `:type` for raw value template tags."
   #{:number :text :date :boolean})
@@ -208,6 +230,7 @@
     [:snippet       [:ref ::snippet]]
     [:card          [:ref ::source-query]]
     [:table         [:ref ::source-table]]
+    [:current-user-email [:ref ::current-user-email]]
     ;; :number, :text, :date
     [::mc/default [:ref ::raw-value]]]])
 

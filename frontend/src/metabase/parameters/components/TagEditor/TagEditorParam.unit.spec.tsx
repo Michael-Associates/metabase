@@ -107,6 +107,28 @@ const setup = ({
 };
 
 describe("TagEditorParam", () => {
+  // Michael and Associates fork: the server fills a current user email tag, which has no parameter.
+  describe("current user email", () => {
+    it("explains the variable and shows no filter widget settings", () => {
+      setup({
+        tag: createMockTemplateTag({
+          type: "current-user-email",
+          name: "me",
+          "display-name": "Me",
+        }),
+        // The sidebar passes no parameter for a tag that gets none (getTemplateTagParameters leaves it out).
+        parameter: null as unknown as Parameter,
+      });
+
+      expect(screen.getByTestId("current-user-email-help")).toBeInTheDocument();
+      expect(screen.queryByText("Filter widget label")).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("Default filter widget value"),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText("Default value")).not.toBeInTheDocument();
+    });
+  });
+
   describe("dimension field fetching", () => {
     it("fetches the dimension field and its remapped field when mounting a dimension tag", async () => {
       setup({

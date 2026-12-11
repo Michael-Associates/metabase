@@ -150,40 +150,50 @@ function getTargetsForDimensionOptions(
 }
 
 function getTargetsForVariables(legacyNativeQuery: NativeQuery): Target[] {
-  return legacyNativeQuery.variables().map((templateTagVariable) => {
-    const { name, id, type } = checkNotNull(templateTagVariable.tag());
-    const target: ClickBehaviorTarget = { type: "variable", id: name };
-    const parentType = type
-      ? {
-          card: undefined,
-          dimension: undefined,
-          snippet: undefined,
-          "temporal-unit": undefined,
-          table: undefined,
-          text: TYPE.Text,
-          number: TYPE.Number,
-          date: TYPE.Temporal,
-          boolean: TYPE.Boolean,
-        }[type]
-      : undefined;
+  return (
+    legacyNativeQuery
+      .variables()
+      // Michael and Associates fork: the server fills a current user email variable, so nothing can be passed to it.
+      .filter(
+        (templateTagVariable) =>
+          templateTagVariable.tag()?.type !== "current-user-email",
+      )
+      .map((templateTagVariable) => {
+        const { name, id, type } = checkNotNull(templateTagVariable.tag());
+        const target: ClickBehaviorTarget = { type: "variable", id: name };
+        const parentType = type
+          ? {
+              card: undefined,
+              dimension: undefined,
+              snippet: undefined,
+              "temporal-unit": undefined,
+              table: undefined,
+              text: TYPE.Text,
+              number: TYPE.Number,
+              date: TYPE.Temporal,
+              boolean: TYPE.Boolean,
+              "current-user-email": undefined,
+            }[type]
+          : undefined;
 
-    return {
-      id,
-      target,
-      name: templateTagVariable.displayName(),
-      sourceFilters: {
-        column: (column: DatasetColumn) =>
-          Boolean(
-            column.effective_type &&
-            parentType &&
-            isa(column.effective_type, parentType),
-          ),
-        parameter: (parameter) =>
-          variableFilterForParameter(parameter)(templateTagVariable),
-        userAttribute: () => parentType === TYPE.Text,
-      },
-    };
-  });
+        return {
+          id,
+          target,
+          name: templateTagVariable.displayName(),
+          sourceFilters: {
+            column: (column: DatasetColumn) =>
+              Boolean(
+                column.effective_type &&
+                parentType &&
+                isa(column.effective_type, parentType),
+              ),
+            parameter: (parameter) =>
+              variableFilterForParameter(parameter)(templateTagVariable),
+            userAttribute: () => parentType === TYPE.Text,
+          },
+        };
+      })
+  );
 }
 
 export function getTargetsForDashboard(

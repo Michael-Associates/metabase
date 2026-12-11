@@ -80,6 +80,12 @@
                                                   card-id->timestamp))
                       :updated_at :updated_at}}))
 
+(mu/defn user-email
+  "The email of the User with `user-id`, or nil. (Michael and Associates fork: the value of a current user email
+  template tag.)"
+  [user-id :- ::lib.schema.id/user]
+  (t2/select-one-fn :email :model/User :id user-id))
+
 (mu/defn card-database-ids
   "The `:id` and `:database_id` of the Cards with `card-ids`."
   [card-ids :- [:set ::lib.schema.id/card]]

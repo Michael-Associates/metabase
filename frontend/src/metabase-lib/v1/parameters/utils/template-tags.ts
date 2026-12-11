@@ -80,6 +80,8 @@ export function getTemplateTagParameters(
         tag.type !== "card" &&
         tag.type !== "table" &&
         tag.type !== "snippet" &&
+        // Michael and Associates fork: the server fills it in, so it gets no parameter and no filter widget.
+        tag.type !== "current-user-email" &&
         ((tag.type !== "dimension" && tag.type !== "temporal-unit") ||
           tag.dimension != null ||
           (tag["widget-type"] && tag["widget-type"] !== "none")),

@@ -48,6 +48,13 @@ const OPTIONS: Array<{ value: TemplateTagType; label: string }> = [
       return t`Table`;
     },
   },
+  // Michael and Associates fork: the email of whoever runs the question, filled in by the server.
+  {
+    value: "current-user-email",
+    get label() {
+      return t`Current user's email`;
+    },
+  },
 ];
 
 export function VariableTypeSelect(props: {

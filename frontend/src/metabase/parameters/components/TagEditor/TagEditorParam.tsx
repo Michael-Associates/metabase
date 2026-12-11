@@ -8,7 +8,7 @@ import { TemporalUnitSettings } from "metabase/parameters/components/TemporalUni
 import { ValuesSourceSettings } from "metabase/parameters/components/ValuesSourceSettings";
 import { isSingleOrMultiSelectable } from "metabase/parameters/utils/parameter-type";
 import { type DispatchFn, connect } from "metabase/redux";
-import { Box } from "metabase/ui";
+import { Box, Text } from "metabase/ui";
 import * as Lib from "metabase-lib";
 import type Question from "metabase-lib/v1/Question";
 import type Database from "metabase-lib/v1/metadata/Database";
@@ -346,6 +346,8 @@ class TagEditorParamInner extends Component<
     const isDimension = tag.type === "dimension";
     const isTemporalUnit = tag.type === "temporal-unit";
     const isTable = tag.type === "table";
+    // Michael and Associates fork: the server fills it in, so it has no filter widget to label or configure.
+    const isCurrentUserEmail = tag.type === "current-user-email";
     const widgetOptions =
       field != null ? getParameterOptionsForField(field) : [];
 
@@ -359,6 +361,16 @@ class TagEditorParamInner extends Component<
           {tag.name}
         </Box>
         <VariableTypeSelect value={tag.type} onChange={this.setType} />
+
+        {isCurrentUserEmail && (
+          <Text
+            c="text-secondary"
+            mb="xl"
+            data-testid="current-user-email-help"
+          >
+            {t`Filled in with the email of the person running this question, so each person sees only their own results. It has no filter widget, and nobody can change it.`}
+          </Text>
+        )}
 
         {(isDimension || isTemporalUnit) && (
           <FieldMappingSelect
@@ -394,6 +406,7 @@ class TagEditorParamInner extends Component<
         )}
 
         {parametersAreUserVisible &&
+          !isCurrentUserEmail &&
           ((!isDimension && !isTable) || widgetOptions.length > 0) && (
             <FilterWidgetLabelInput
               tag={tag}
