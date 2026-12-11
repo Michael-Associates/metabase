@@ -4,10 +4,10 @@
 FROM metabase/metabase:v0.65.3.7@sha256:70ad00d1f811edccee9b22c9a49a38aab3b9d23d06f438ea86078741e00b7e8a
 
 LABEL org.opencontainers.image.source="https://github.com/Michael-Associates/metabase" \
-      org.opencontainers.image.version="v0.65.3.7-ma.51"
+      org.opencontainers.image.version="v0.65.3.7-ma.56"
 
 RUN curl -fsSL --retry 5 --retry-delay 10 -o /tmp/metabase.jar \
-        "https://github.com/Michael-Associates/metabase/releases/download/v0.65.3.7-ma.51/metabase.jar" \
-    && echo "b2488556f1c38ed1bff7c3e2f06b6ab529457b2e344de2019bfbd79df0919690  /tmp/metabase.jar" | sha256sum -c - \
+        "https://github.com/Michael-Associates/metabase/releases/download/v0.65.3.7-ma.56/metabase.jar" \
+    && echo "67242c3aa5044f5aa4cc222b9631554c6168eafd0ea75ebb8f1c79b1f155d976  /tmp/metabase.jar" | sha256sum -c - \
     && mv /tmp/metabase.jar /app/metabase.jar \
     && chmod 644 /app/metabase.jar
