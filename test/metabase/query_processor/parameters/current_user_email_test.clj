@@ -22,10 +22,11 @@
 
 (defn- native-query
   "The tag's value, with a count over ORDERS so the query takes long enough for the adaptive cache to keep it.
-  `tag` is merged into the tag."
+  `tag` is merged into the tag. The CAST is for H2, which can't type a bare `?` selected inside a subquery (as a
+  question built on this one compiles it); a real question compares the tag (`WHERE email = {{me}}`), which types it."
   ([] (native-query {}))
   ([tag]
-   (mt/native-query {:query         "SELECT {{me}} AS EMAIL, COUNT(*) AS N FROM ORDERS"
+   (mt/native-query {:query         "SELECT CAST({{me}} AS VARCHAR) AS EMAIL, COUNT(*) AS N FROM ORDERS"
                      :template-tags {"me" (merge me-tag tag)}})))
 
 (defn- email [user]
