@@ -33,11 +33,12 @@ SELECT count(*) FROM orders o WHERE {{status}}   -- fails: orders.status is hidd
 
 - **Empty values** — a field filter with no value compiles to `1 = 1`; a raw variable with no value outside `[[ ]]` fails with "missing required parameters" even without `required`. Give every main-clause raw variable a `default` or wrap its clause in `[[ ]]`. A boolean's `default: false` reads as no default: pass it on every run, or use `[[ ]]`.
 - **`temporal-unit`** tag (`field_id` of a datetime column) — the viewer picks the bucket (day/week/month).
+- **`current-user-email`** tag — MetaDefense fills it with the email of whoever runs the question, so each person sees only their own rows: `WHERE owner_email = {{me}}`. No widget, and nothing can set it: a value sent for it is ignored, and `default`/`required` don't apply. A public link or embed has no viewer, so the question errors there. Subscriptions and alerts run as their creator, so they show the creator's rows.
 
 ## Tag shape
 
 ```
-"tag_name": {"type": "dimension" | "temporal-unit" | "text" | "number" | "date" | "boolean",
+"tag_name": {"type": "dimension" | "temporal-unit" | "text" | "number" | "date" | "boolean" | "current-user-email",
              "field_id": <numeric id or 21-char entity_id>,   // required for dimension / temporal-unit
              "widget_type": "string/=",                        // required for dimension
              "display_name": "Label",                          // optional

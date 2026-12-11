@@ -30,7 +30,9 @@
 
 (def ^:private tag-type->kw
   {"text" :text "number" :number "date" :date "boolean" :boolean
-   "dimension" :dimension "temporal-unit" :temporal-unit})
+   "dimension" :dimension "temporal-unit" :temporal-unit
+   ;; Michael and Associates fork: `:metabase.lib.schema.template-tag/current-user-email`.
+   "current-user-email" :current-user-email})
 
 (defn- tag-field-id
   "The field the tag binds: `field_id` (the write dialect), or the id embedded in a read-shape
@@ -55,13 +57,16 @@
   (let [t            (or (tag-type->kw tag-type)
                          (common/throw-teaching-error
                           (message/msg [(str "Invalid template tag type %s — use \"text\", \"number\", "
-                                             "\"date\", \"boolean\", \"dimension\", or \"temporal-unit\".")
+                                             "\"date\", \"boolean\", \"dimension\", \"temporal-unit\", or "
+                                             "\"current-user-email\".")
                                         "%s"]
                                        tag-type skills/template-tag-contract)))
         display-name (or display_name (:display-name tag))
         widget-type  (or widget_type (:widget-type tag))
         field-ref?   (contains? #{:dimension :temporal-unit} t)
-        field-id     (when field-ref? (tag-field-id tag))]
+        field-id     (when field-ref? (tag-field-id tag))
+        ;; Michael and Associates fork: a current user email tag takes no value, so no default and nothing required.
+        takes-value? (not= t :current-user-email)]
     (when (and (= t :dimension) (str/blank? widget-type))
       (common/throw-teaching-error
        (message/msg [(str "A dimension template tag requires a widget_type, e.g. "
@@ -75,8 +80,8 @@
                     (name t) skills/template-tag-contract)))
     (cond-> (assoc existing-tag :type t)
       display-name (assoc :display-name display-name)
-      (some? required) (assoc :required (boolean required))
-      (some? default) (assoc :default default)
+      (and takes-value? (some? required)) (assoc :required (boolean required))
+      (and takes-value? (some? default)) (assoc :default default)
       field-ref? (assoc :dimension [:field {:lib/uuid (str (random-uuid))}
                                     (v2.resolve/resolve-id-or-404 :model/Field field-id)])
       (and (= t :dimension) widget-type) (assoc :widget-type (keyword widget-type)))))
@@ -531,11 +536,14 @@
                                                          "write it bare in SQL (WHERE {{tag}}); \"temporal-unit\" = "
                                                          "time-bucket picker for a datetime column; text/number/date/"
                                                          "boolean = raw variables spliced as literals (you write the "
-                                                         "operator: WHERE total > {{tag}}); snippet/card/table "
+                                                         "operator: WHERE total > {{tag}}); \"current-user-email\" = "
+                                                         "the email of the person running the question, filled in "
+                                                         "by MetaDefense, with no widget and no value of its own "
+                                                         "(WHERE owner_email = {{tag}}); snippet/card/table "
                                                          "reference entries are accepted and ignored — the SQL text "
                                                          "configures them.")}
                                 "text" "number" "date" "boolean" "dimension" "temporal-unit"
-                                "snippet" "card" "table"]]
+                                "current-user-email" "snippet" "card" "table"]]
                         [:display_name {:optional true} [:maybe [:string {:description "Widget label."}]]]
                         [:field_id {:optional true}
                          [:maybe [:int {:description (str "Required for dimension/temporal-unit: the bound column, as "

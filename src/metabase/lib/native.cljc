@@ -561,11 +561,13 @@
                                   (comp (filter lib.params.parse.types/param?)
                                         (map :k))
                                   (lib.params.parse/parse text))]
-      (and (every? #(or (#{:dimension :snippet :card} (:type %))
+      ;; Michael and Associates fork: a current user email tag needs no value either; the query processor fills it in.
+      (and (every? #(or (#{:dimension :snippet :card :current-user-email} (:type %))
                         (:default %))
                    (map template-tags-map obligatory-params))
            (every? #(or (not (:required %))
-                        (:default %))
+                        (:default %)
+                        (= (:type %) :current-user-email))
                    (vals template-tags-map))))
     (catch #?(:clj clojure.lang.ExceptionInfo :cljs :default) _
       ;; An exception might be thrown during parameter parsing if the syntax is invalid. In this case we return

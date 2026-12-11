@@ -1540,7 +1540,9 @@
 
 (mr/def ::TemplateTagType
   "Schema for valid values of template tag `:type`."
-  [:enum {:decode/normalize keyword} :snippet :card :dimension :number :text :date :table])
+  [:enum {:decode/normalize keyword} :snippet :card :dimension :number :text :date :table
+   ;; Michael and Associates fork: `:metabase.lib.schema.template-tag/current-user-email`.
+   :current-user-email])
 
 (mr/def ::TemplateTag.Common
   "Things required by all template tag types."
@@ -1710,6 +1712,18 @@
      [:widget-type {:optional true} [:maybe [:ref ::WidgetType]]]]]
    [:ref ::lib.schema.template-tag/disallow-dimension]])
 
+;; Michael and Associates fork: the signed-in person's email, filled in by the query processor
+;; (`:metabase.lib.schema.template-tag/current-user-email`).
+(mr/def ::TemplateTag.CurrentUserEmail
+  "Schema for a current user email template tag."
+  [:and
+   [:merge
+    ::TemplateTag.Value.Common
+    [:map {:closed true}
+     [:type [:= :current-user-email]]
+     [:widget-type {:optional true} [:maybe [:ref ::WidgetType]]]]]
+   [:ref ::lib.schema.template-tag/disallow-dimension]])
+
 (mr/def ::TemplateTag
   "Schema for a template tag as specified in a native query. There are four types of template tags, differentiated by
   `:type`.
@@ -1749,6 +1763,7 @@
    [:card          [:ref ::TemplateTag.SourceQuery]]
    [:table         [:ref ::TemplateTag.SourceTable]]
    [:temporal-unit [:ref ::TemplateTag.TemporalUnit]]
+   [:current-user-email [:ref ::TemplateTag.CurrentUserEmail]]
    [::mc/default   [:ref ::TemplateTag.RawValue]]])
 
 (mr/def ::TemplateTagMap

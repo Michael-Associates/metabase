@@ -293,5 +293,26 @@ describe("parameters/utils/cards", () => {
         },
       ]);
     });
+
+    // Michael and Associates fork: the server fills a current user email tag, so it never gets a filter widget.
+    it("should not create a parameter for a current user email tag", () => {
+      const tags = [
+        createMockTemplateTag({
+          type: "current-user-email",
+          id: "1",
+          name: "me",
+          "display-name": "Me",
+        }),
+        createMockTemplateTag({
+          type: "text",
+          id: "2",
+          name: "office",
+          "display-name": "Office",
+        }),
+      ];
+      expect(getTemplateTagParameters(tags)).toEqual([
+        expect.objectContaining({ id: "2", slug: "office" }),
+      ]);
+    });
   });
 });

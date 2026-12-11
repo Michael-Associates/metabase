@@ -175,12 +175,16 @@ jobs:
           "frontend/src/metabase/metabot/components/FixSqlQueryButton/"
           "frontend/src/metabase/metabot/components/MetabotAsk/"
           "frontend/src/metabase/palette/"
+          "frontend/src/metabase-lib/v1/parameters/utils/template-tags"
+          "frontend/src/metabase/parameters/components/TagEditor/"
       # The backend of custom graphs: who may save graph code, the sealed page
-      # graphs run in, and the MCP learn guides, which include ours.
+      # graphs run in, and the MCP learn guides, which include ours. Then the
+      # current user email variable: each person only ever gets their own.
       - name: Run backend tests for our changes
         run: >-
           clojure -X:dev:ci:oss:oss-dev:test
-          :only '[metabase.ma-graph.core-test metabase.ma-graph.api-test metabase.mcp.v2.tools.learn-test]'
+          :only '[metabase.ma-graph.core-test metabase.ma-graph.api-test metabase.mcp.v2.tools.learn-test
+          metabase.query-processor.parameters.current-user-email-test]'
 
   uberjar:
     name: Build the uberjar

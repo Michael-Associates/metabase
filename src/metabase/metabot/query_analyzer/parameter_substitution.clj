@@ -47,11 +47,17 @@
 
 (defn- tag-default
   [{:keys [default type widget-type] :as tag}]
-  (assoc tag :default
-         (or default
-             (if (= type :dimension)
-               (type->value widget-type)
-               (type->value type)))))
+  (if (= type :current-user-email)
+    ;; Michael and Associates fork: the query processor fills this tag with the email of whoever runs the query and
+    ;; ignores defaults, so for analysis it becomes a text tag with a sample email.
+    (-> tag
+        (select-keys [:id :name :display-name])
+        (assoc :type :text, :default "sample@example.com"))
+    (assoc tag :default
+           (or default
+               (if (= type :dimension)
+                 (type->value widget-type)
+                 (type->value type))))))
 
 (defn replace-tags
   "Given a native dataset_query, return a `{:query \"<SQL string>\"}` where the SQL no longer has Metabase-specific

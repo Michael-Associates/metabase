@@ -11,6 +11,8 @@ export const variableTemplateTags = new Set([
   "table",
   "temporal-unit",
   "text",
+  // Michael and Associates fork: listed in the variables sidebar so its type can be picked and changed back.
+  "current-user-email",
 ]);
 
 export function isVariableTemplateTag(type: string | TemplateTag): boolean {

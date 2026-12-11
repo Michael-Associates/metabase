@@ -215,6 +215,14 @@ function validateTemplateTag(tag: TemplateTag): ValidationResult {
     return { isValid: true };
   }
 
+  // Michael and Associates fork: a transform runs in the background, with nobody signed in to fill it in.
+  if (tag.type === "current-user-email") {
+    return {
+      isValid: false,
+      errorMessage: t`Transforms run in the background with nobody signed in, so they can't use the current user's email.`,
+    };
+  }
+
   // Variable template tags need to be either optional in the query text
   // or have a default value.
   if (Lib.isVariableTemplateTag(tag) && tag.required && tag.default == null) {

@@ -225,7 +225,9 @@ export type TemplateTagType =
   | "temporal-unit"
   | "dimension"
   | "snippet"
-  | "table";
+  | "table"
+  // Michael and Associates fork: filled in by the server with the email of whoever runs the query; never a parameter.
+  | "current-user-email";
 
 export interface TemplateTag {
   id: TemplateTagId;

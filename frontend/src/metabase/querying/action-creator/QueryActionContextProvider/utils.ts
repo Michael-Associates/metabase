@@ -60,6 +60,10 @@ export const setTemplateTagTypesFromFieldSettings = (
   let tempQuestion = question.clone();
 
   query.variableTemplateTags().forEach((tag: TemplateTag) => {
+    // Michael and Associates fork: the server fills a current user email tag, so the form's fields don't type it.
+    if (tag.type === "current-user-email") {
+      return;
+    }
     // Unjustified type cast. FIXME
     const currentQuery = tempQuestion.legacyNativeQuery() as NativeQuery;
     const fieldType = fields[tag.id]?.fieldType ?? "string";
