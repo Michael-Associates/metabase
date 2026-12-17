@@ -193,8 +193,8 @@ To move what the sandbox runs and has passed its tests:
 1. Open a pull request from `ma-main` into `staging` and merge it. Pull
    requests into `staging` and `production` run no CI: the release was built
    and checked when its code merged into `ma-main`, and the sandbox ran it.
-2. Test staging. Production moves only after staging passes, with Marcio's
-   go, and right after a fresh backup of production's application database:
+2. Test staging. Production moves only after staging passes and the move is
+   approved, right after a fresh backup of production's application database:
    open a pull request from `staging` into `production` and merge it.
 
 Variables, per environment:
